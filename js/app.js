@@ -1,0 +1,127 @@
+/* 화면: 사람 목록, 입력, 풀이 탭, 저장 */
+{
+  const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), rich = s => esc(s).split('**').map((x, i) => i % 2 ? `<b>${x}</b>` : x).join('');
+  const E = Engine, KEY = 'pyeongsaeng-saju-v1';
+  const PLACES = [['서울', 126.98], ['인천', 126.7], ['수원·경기 남부', 127.03], ['의정부·경기 북부', 127.05], ['춘천', 127.73], ['강릉', 128.88], ['원주', 127.92], ['청주', 127.49], ['충주', 127.93], ['대전', 127.38], ['세종', 127.29], ['천안', 127.15], ['전주', 127.15], ['군산', 126.74], ['광주', 126.85], ['목포', 126.39], ['여수·순천', 127.66], ['대구', 128.6], ['영천', 128.94], ['경주', 129.22], ['포항', 129.34], ['안동', 128.73], ['구미', 128.34], ['부산', 129.08], ['울산', 129.31], ['창원·마산', 128.68], ['진주', 128.11], ['제주', 126.53], ['평양', 125.75], ['직접 입력', 0]];
+  const TABS = [['summary', '요약'], ['chart', '사주'], ['nature', '성향'], ['career', '직업'], ['luck', '대운'], ['year', '올해'], ['life', '평생'], ['topics', '분야별'], ['ask', '질문'], ['match', '궁합'], ['days', '길일']];
+  const SAMPLE = { id: 'sample', name: '홍길동', sample: true, sex: 'male', cal: 'solar', y: 1985, m: 3, d: 21, h: 10, mi: 20, place: '서울', lon: 126.98, marital: '' };
+  const d0 = new Date(); let S = { people: [], cur: null, year: d0.getFullYear() + (d0.getMonth() >= 9 ? 1 : 0), topic: 'b' }, A = null, edit = null, timer;
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.people)) S = { ...S, people: v.people.map(clean).filter(Boolean), cur: v.cur }; } catch (e) { /* 저장소를 쓸 수 없으면 메모리에만 둔다 */ }
+  function store() { try { localStorage.setItem(KEY, JSON.stringify({ people: S.people, cur: S.cur })); } catch (e) { say('이 화면에서는 명단이 저장되지 않습니다. 명단 저장으로 보관하십시오.'); } }
+  function clean(p) { // 불러온 자료 검증
+    if (!p || typeof p !== 'object') return null; const n = (v, a, b) => Number.isInteger(+v) && +v >= a && +v <= b ? +v : null, y = n(p.y, 1900, 2100), m = n(p.m, 1, 12), d = n(p.d, 1, 31); if (!y || !m || !d) return null;
+    const lon = +p.lon >= 60 && +p.lon <= 180 ? +p.lon : 127.5, one = (v, L, x) => L.includes(v) ? v : x;
+    return { id: String(p.id || Math.random().toString(36).slice(2)), name: String(p.name || '이름 없음').slice(0, 20), sex: one(p.sex, ['male', 'female'], 'female'), cal: one(p.cal, ['solar', 'lunar', 'leap'], 'solar'), y, m, d, h: n(p.h, 0, 23) ?? 12, mi: n(p.mi, 0, 59) ?? 0, unknown: !!p.unknown, place: String(p.place || '').slice(0, 30), lon, marital: one(p.marital, ['', 'single', 'married'], ''), solarTime: p.solarTime !== false, jasi: one(p.jasi, ['jasi', 'midnight', 'splitJasi'], 'jasi'), yong: one(p.yong, ['', ...E.EL], '') };
+  }
+  const list = () => S.people.length ? S.people : [SAMPLE], who = () => list().find(p => p.id === S.cur) || list()[0];
+  function say(t, ms = 5000) { const m = $('msg'); m.textContent = t; m.hidden = false; clearTimeout(timer); if (ms) timer = setTimeout(() => m.hidden = true, ms); }
+  const tag = c => c.fill && c.fill !== 'FFFFFF' ? `<span class="tag" style="background:#${c.fill}">${esc(c.t)}</span>` : rich(c.t);
+  function html(bs) {
+    let o = '', ul = false; for (const b of bs) { if (b.k !== 'li' && ul) { o += '</ul>'; ul = false; }
+      if (b.k === 'h1') o += `<h2>${esc(b.t.replace(/^\d+\. /, ''))}</h2>`; if (b.k === 'h2') o += `<h3>${esc(b.t)}</h3>`; if (b.k === 'p') o += `<p${b.small ? ' class="small"' : ''}>${rich(b.t)}</p>`; if (b.k === 'li') { if (!ul) { o += '<ul>'; ul = true; } o += `<li>${rich(b.t)}</li>`; }
+      if (b.k === 'bars') o += b.rows.map(([n, v, l]) => `<div class="bn"><span>${esc(n)}</span><div class="bar"><i style="width:${v}%"></i></div><b>${esc(l)}</b></div>`).join('');
+      if (b.k === 'table') { const c = i => (b.center || []).includes(i) ? ' class="c"' : ''; o += `<div class="scroll"><table class="${b.grid ? 'gr' : b.wide || (b.head && b.w.length > 2 && Math.max(...b.w) >= 3.4) ? 'st' : ''}" style="--mw:${b.grid ? b.w.length * 4.2 : b.w.length > 5 ? 38 : b.w.length > 2 ? 22 : 0}rem"><colgroup>${b.w.map(x => `<col style="width:${(x / b.w.reduce((m, n) => m + n, 0) * 100).toFixed(1)}%">`).join('')}</colgroup>${b.head ? `<thead><tr>${b.head.map((h, i) => `<th${c(i)}>${esc(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>${b.rows.map(r => `<tr>${r.map((x, i) => `<td${c(i)}${b.head ? ` data-l="${esc(b.head[i])}"` : ''}>${typeof x === 'object' ? tag(x) : i === 0 && b.label ? `<b>${esc(x)}</b>` : rich(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+    } return o + (ul ? '</ul>' : '');
+  }
+  const grade = r => `<span class="tag" style="background:#${Report.GC[r.grade]}">${r.grade}</span>`;
+  function lifeView() {
+    const chart = `<svg id="chart" role="img" aria-label="연도별 종합 지수 그래프"></svg><p class="small">파란색은 60점 이상, 빨간색은 60점 미만입니다. 본인의 평생 안에서 비교한 상대값입니다.</p>`;
+    const ten = Report.model(A).filter((b, i, a) => { const h = a.findIndex(x => x.k === 'h1' && x.t.startsWith('7.')); const e = a.findIndex(x => x.k === 'h1' && x.t.startsWith('8.')); return i >= h && i < e; });
+    return `<h2>평생 운세</h2><p><b>앞으로의 상승기는 ${A.hi.join('·')}년, 신중해야 할 해는 ${A.low.join('·')}년입니다.</b></p>${chart}${html(ten)}<h2>연도별 평생 운세표</h2><div class="rows">` + A.life.map(r => `<div class="row${r.y === A.year ? ' now' : ''}"${r.y === A.year ? ' id="nowrow"' : ''}><div><b>${r.y}</b><div class="s">만 ${r.age}세</div></div><div><span class="han">${E.hj(r.g)}</span> ${r.g} <span class="s">대운 ${r.dw}</span><div class="bar"><i class="${r.score < 60 ? 'lo' : ''}" style="width:${r.score}%"></i></div></div><div style="text-align:right"><b>${r.score}</b><br>${grade(r)}</div><div class="t s">${esc(Report.flow(r))}</div></div>`).join('') + '</div>';
+  }
+  const isM = k => !'bwvpc'.includes(k), tName = k => isM(k) ? More.name(k, A.sen) : A.TN[k], tLine = (k, r) => isM(k) ? More.line(k, r, A.c, A.sen) : Text.line(k, r, A.c, A.sen);
+  let D = { y: 0, m: 0, k: 'v' }, X = { b: null, t: 'family', all: false, off: [] }, qg = '';
+  function askView(n) {
+    const L = More.faq(A), GN = { 돈: '돈', 일: '일·사업', 인연: '인연·가족', 생활: '생활·건강', 나: '나', 때: '시기·주의' }, gs = [...new Set(L.map(x => x.g))]; if (!gs.includes(qg)) qg = '';
+    const want = n ? [0, 2, 6, 10].map(i => L[Math.min(i, L.length - 1)]).filter((x, i, a) => a.indexOf(x) === i) : L.filter(x => !qg || x.g === qg);
+    return `<h2>${n ? '많이 묻는 질문' : '많이 묻는 질문 ' + L.length + '가지'}</h2>` + (n ? '' : `<div class="seg"><button data-g="" aria-pressed="${!qg}">전체</button>${gs.map(g => `<button data-g="${g}" aria-pressed="${g === qg}">${GN[g]}</button>`).join('')}</div>`) + '<div class="rows">' + want.map(x => `<div class="qa"><h3>${esc(x.q)}</h3><p><b>${esc(x.a)}</b></p><p>${esc(x.r)}</p>${x.k && !(A.sen && 'roji'.includes(x.k)) ? `<button data-go="${x.k}">${esc(tName(x.k))} 연도별 보기</button>` : ''}</div>`).join('') + '</div>' + (n ? '<p><a href="#ask">질문 전체 보기</a></p>' : '');
+  }
+  const old = p => new Date().getFullYear() - p.y;
+  const famOf = () => list().filter(p => !X.off.includes(p.id)).map(p => Report.analyze(p, Math.max(p.y + 1, Math.min(p.y + 98, A.year))));
+  function famView() {
+    const L = famOf(); return `<h2>가족 전체 궁합</h2><p>함께 볼 사람을 고르십시오.</p><div class="seg">${list().map(p => `<button data-f="${esc(p.id)}" aria-pressed="${!X.off.includes(p.id)}">${esc(p.name)}</button>`).join('')}</div>` + (L.length < 2 ? '<p>두 사람 이상을 고르십시오.</p>' : html(Nature.famBlocks(L)) + '<div class="seg"><button class="go" data-fx="pdf">가족 궁합 PDF 저장</button><button class="go" data-fx="word">가족 궁합 Word 저장</button></div>');
+  }
+  function matchView() {
+    const sw = list().length > 1 ? `<div class="seg"><button data-md="0" aria-pressed="${!X.all}">두 사람</button><button data-md="1" aria-pressed="${X.all}">가족 전체</button></div>` : ''; return sw + (X.all && list().length > 1 ? famView() : pairView());
+  }
+  function pairView() {
+    const L = list().filter(p => p.id !== A.q.id); if (!L.length) return '<h2>궁합</h2><p>비교할 사람이 없습니다. <b>새로 입력</b>에서 한 분을 더 등록하십시오.</p>';
+    const p = L.find(x => x.id === X.b) || L[0], kid = old(p) < 19 || old(A.q) < 19; X.b = p.id; const TY = { love: '연인·부부', family: '가족', work: '동업·직장', friend: '친구' }; if (kid && (X.t === 'love' || X.t === 'work')) X.t = 'family';
+    const B = Report.analyze(p, Math.max(p.y + 1, Math.min(p.y + 98, A.year))), r = More.match(A, B, X.t), ul = a => a.length ? `<ul>${a.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>특별히 두드러지는 점은 없습니다.</p>';
+    return `<h2>${esc(A.q.name)} 님과 궁합 보기</h2><div class="g2 pickb"><div class="f"><label for="mb">상대</label><select id="mb">${L.map(x => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div><div class="f"><label for="mt">관계</label><select id="mt">${Object.entries(TY).filter(([k]) => !(kid && (k === 'love' || k === 'work'))).map(([k, n]) => `<option value="${k}"${k === X.t ? ' selected' : ''}>${n}</option>`).join('')}</select></div></div>
+    <div class="big"><b>${r.score}</b><span>점 · ${r.grade}</span></div><div class="bar"><i class="${r.score < 60 ? 'lo' : ''}" style="width:${r.score}%"></i></div><p style="margin-top:14px"><b>${esc(r.tip)}</b></p><h3>잘 맞는 점</h3>${ul(r.good)}<h3>배려할 점</h3>${ul(r.care)}<p class="small">궁합은 일간·일지·띠·용신을 견준 참고 자료입니다. 관계의 결정은 서로의 대화와 존중을 기준으로 하십시오.</p>`;
+  }
+  function dayView() {
+    const n = new Date(); if (!D.y) D = { ...D, y: n.getFullYear(), m: n.getMonth() + 1 }; const ks = Object.keys(More.USE).filter(k => !(A.now.age < 19 && 'webj'.includes(k)) && !(A.sen && k === 'j')); if (!ks.includes(D.k)) D.k = ks[0];
+    const L = More.days(A, D.y, D.m, D.k), from = D.y === n.getFullYear() && D.m === n.getMonth() + 1 ? n.getDate() : 1, best = L.filter(r => r.d >= from).sort((a, b) => b.v - a.v).slice(0, 5).map(r => r.d), td = More.days(A, n.getFullYear(), n.getMonth() + 1, 'n')[n.getDate() - 1], word = ['무리하지 말고 쉬어 가는 날', '말과 지출을 줄이는 날', '평소대로 차분히 보내는 날', '미뤄 둔 일을 하기 좋은 날', '중요한 일을 추진하기 좋은 날'];
+    return `<h2>오늘의 운세</h2><div class="note"><b>${n.getMonth() + 1}월 ${n.getDate()}일(${td.wd}) ${E.hj(td.g)}일 ${Report.star(td.n)}</b><br>${word[td.n - 1]}입니다. ${esc(Text.KEY[td.x.a])}의 기운이 들어옵니다.</div><h2>좋은 날 고르기</h2><div class="seg">${ks.map(k => `<button data-u="${k}" aria-pressed="${k === D.k}">${More.USE[k]}</button>`).join('')}</div>
+    <div class="yr mon"><button data-m="-1" aria-label="이전 달">‹</button><output>${D.y}년 ${D.m}월</output><button data-m="1" aria-label="다음 달">›</button></div><p><b>${More.USE[D.k]}에 좋은 날: ${best.sort((a, b) => a - b).map(d => d + '일').join(', ')}</b></p><div class="rows">` + L.map(r => `<div class="row${best.includes(r.d) ? ' now' : ''}"><div><b>${r.d}일 (${r.wd})</b><div class="s">음 ${r.lunar}</div></div><div><span class="han">${E.hj(r.g)}</span> ${r.g} <span class="s">${esc(r.tag)}</span>${r.son && D.k === 'v' ? '<br><span class="tag" style="background:#E6F0FB">손 없는 날</span>' : ''}</div><div>${tag({ t: Report.star(r.n), fill: Report.SF[r.n] })}</div></div>`).join('') + '</div><p class="small">그달 안에서 비교한 상대 평가입니다. 가족의 일정과 계약 조건을 먼저 확인하십시오.</p>';
+  }
+  function topicView() {
+    const mk = More.keys(A), all = ['b', 'w', 'v', 'p', 'c', ...mk]; if (!all.includes(S.topic)) S.topic = 'b'; const k = S.topic, p = A.pick(k).join(', '), q = A.pick(k, 1).join(', '); return `<h2>${A.year}~${A.end}년 분야별 운세</h2><div class="seg">${all.map(x => `<button data-k="${x}" aria-pressed="${x === k}">${tName(x)}</button>`).join('')}</div><p>${k === 'c' ? `<b>특히 살필 해는 ${p}년입니다.</b>` : p ? `<b>유리한 해는 ${p}년</b>, 신중해야 할 해는 ${q}년입니다.` : '성장기에 해당합니다.'}</p><div class="rows">` +
+      A.fut.map(r => { const l = tLine(k, r), v = k === 'c' ? { t: Report.CL[r.s.c], fill: Report.CF[r.s.c] } : { t: Report.star(l.n), fill: Report.SF[l.n] }; return `<div class="row${r.y === A.year ? ' now' : ''}"><div><b>${r.y}</b><div class="s">${E.hj(r.g)} ${r.g}</div></div><div><b>${esc(l.a)}</b></div><div>${tag(v)}</div><div class="t">${esc(l.t)}</div></div>`; }).join('') + '</div>';
+  }
+  function draw() { const s = $('chart'); if (!s) return; const W = s.clientWidth, H = 230, L = A.life, w = (W - 34) / L.length, y = v => 14 + (95 - v) * 2.75; s.setAttribute('viewBox', `0 0 ${W} ${H}`); let o = ''; for (const v of [40, 60, 80]) o += `<line x1="30" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="24" y="${y(v) + 4}" text-anchor="end" font-size="13" fill="var(--soft)">${v}</text>`; const step = W < 520 ? 20 : 10;
+    L.forEach((r, i) => { const x = 32 + i * w, t = Math.min(y(r.score), y(60)); o += `<rect x="${x + w * .12}" y="${t}" width="${w * .76}" height="${Math.max(1.5, Math.abs(y(r.score) - y(60)))}" fill="${r.score >= 60 ? '#2a78d6' : '#e34948'}"${r.y === A.year ? ' stroke="var(--ink)" stroke-width="1.5"' : ''}><title>${r.y}년 ${r.score}점 ${r.grade}</title></rect>`; if (r.y % step === 0) o += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="13" fill="var(--soft)">${r.y}</text>`; }); s.innerHTML = o; }
+  const ro = new ResizeObserver(() => draw());
+  function tab() { const h = location.hash.slice(1); return TABS.some(t => t[0] === h) ? h : 'summary'; }
+  function view() {
+    if (!A) return; const t = tab(); $('tabs').innerHTML = TABS.map(([k, n]) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}>${k === 'year' ? A.year + '년' : n}</a>`).join(''); tabSee();
+    const m = Report.model(A), sec = (...ns) => { const o = []; let on = false; for (const b of m) { if (b.k === 'h1') on = ns.includes(parseInt(b.t, 10)); if (on) o.push(b); } return html(o); };
+    const smp = A.q.sample ? '<div class="note">예시 자료입니다. 위의 <b>새로 입력</b>을 누르시면 본인과 가족의 풀이를 볼 수 있습니다.</div>' : '';
+    $('view').innerHTML = smp + (t === 'summary' ? sec(1) + askView(4) + sec(13) : t === 'chart' ? sec(2, 3) : t === 'nature' ? sec(10) : t === 'career' ? sec(11) + (A.sen || A.now.age < 19 ? '' : '<p><button data-go="o">직업운 연도별 보기</button> <button data-go="j">취업운 연도별 보기</button> <button data-go="i">이직운 연도별 보기</button></p>') : t === 'luck' ? sec(4) : t === 'year' ? sec(5) : t === 'life' ? lifeView() : t === 'topics' ? topicView() : t === 'ask' ? askView() : t === 'match' ? matchView() : dayView());
+    ro.disconnect(); if ($('chart')) { ro.observe($('chart')); draw(); }
+  }
+  function render(top) {
+    const q = who(); S.cur = q.id; S.year = Math.max(q.y + (q.cal === 'solar' ? 0 : 1), Math.min(q.y + 98, S.year));
+    try { A = Report.analyze(q, S.year); } catch (e) { say('풀이를 만들지 못했습니다: ' + e.message, 9000); return; }
+    const c = A.c, names = ['연주', '월주', '일주', '시주']; $('nm').textContent = q.name; $('bi').textContent = Report.birth(A) + (q.place ? ' · ' + q.place : ''); $('sm').textContent = `${c.ys.label} · 용신 ${E.EH[c.ys.yong]} · 희신 ${E.EH[c.ys.hui]}`;
+    $('yo').textContent = `${A.year}년 ${A.now.score}점 ${A.now.grade}`;
+    $('ps').innerHTML = [3, 2, 1, 0].map(i => { const p = c.ps[i]; return `<div class="pl"><small>${names[i]}</small>${p ? [[p[0], E.sh(p[0]), E.sEl(p[0])], [p[1], E.bh(p[1]), E.bEl(p[1])]].map(([k, h, e]) => `<div class="g e${e}"><span class="han">${h}</span><span>${k}·${e}</span></div>`).join('') : '<div class="g" style="background:#ffffff22"><span class="han">?</span><span>시각</span></div><div class="g" style="background:#ffffff22"><span class="han">?</span><span>미상</span></div>'}</div>`; }).join('');
+    $('quick').innerHTML = list().length > 1 ? list().map(p => `<button data-id="${esc(p.id)}" aria-pressed="${p.id === q.id}">${esc(p.name)}</button>`).join('') : '';
+    view(); if (top) scrollTo(0, 0);
+  }
+  /* 입력 */
+  $('i-place').innerHTML = PLACES.map(p => `<option>${p[0]}</option>`).join('');
+  function lonShow() { $('lonf').hidden = $('i-place').value !== '직접 입력'; } function unk() { $('i-h').disabled = $('i-mi').disabled = $('i-unk').checked; }
+  function open(p) {
+    edit = p && !p.sample ? p.id : null; $('ft').textContent = edit ? '정보 수정' : '새로 입력'; $('fe').textContent = ''; const v = edit ? p : { name: '', sex: 'female', cal: 'solar', y: '', m: '', d: '', h: '', mi: '', place: '서울', lon: 126.98, marital: '', jasi: 'jasi', yong: '' };
+    for (const k of ['name', 'sex', 'cal', 'y', 'm', 'd', 'h', 'mi', 'jasi']) $('i-' + k).value = v[k]; $('i-mar').value = v.marital; $('i-yong').value = v.yong || ''; $('i-unk').checked = !!v.unknown; $('i-sun').checked = v.solarTime !== false;
+    const k = PLACES.find(x => x[0] === v.place && x[1]); $('i-place').value = k ? k[0] : '직접 입력'; $('i-lon').value = v.lon; lonShow(); unk(); $('ld').close(); $('fd').showModal();
+  }
+  const form = () => { const g = i => $('i-' + i).value.trim(), pl = PLACES.find(x => x[0] === g('place')); return { id: edit || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: g('name'), sex: g('sex'), cal: g('cal'), y: g('y'), m: g('m'), d: g('d'), h: g('h'), mi: g('mi') || '0', unknown: $('i-unk').checked, place: pl[1] ? pl[0] : '', lon: pl[1] || g('lon'), marital: g('mar'), solarTime: $('i-sun').checked, jasi: g('jasi'), yong: g('yong') }; };
+  $('ff').onsubmit = ev => {
+    ev.preventDefault(); const f = form(), bad = (t, i) => { $('fe').textContent = t; $(i).focus(); }, num = (v, a, b) => /^\d+$/.test(v) && +v >= a && +v <= b;
+    if (!f.name) return bad('이름을 입력하십시오.', 'i-name'); if (!num(f.y, 1900, 2100)) return bad('연도는 1900~2100 사이의 네 자리로 입력하십시오.', 'i-y'); if (!num(f.m, 1, 12)) return bad('월은 1~12로 입력하십시오.', 'i-m'); if (!num(f.d, 1, 31)) return bad('일을 확인하십시오.', 'i-d');
+    if (!f.unknown && !num(f.h, 0, 23)) return bad('시는 0~23으로 입력하십시오. 오후 6시는 18입니다.', 'i-h'); if (!f.unknown && !num(f.mi, 0, 59)) return bad('분은 0~59로 입력하십시오.', 'i-mi'); if (!(+f.lon >= 60 && +f.lon <= 180)) return bad('경도는 60~180 사이로 입력하십시오.', 'i-lon');
+    const p = clean(f); try { Engine.chart(p); } catch (e) { return bad(f.cal === 'leap' ? '그해에는 해당 윤달이 없습니다. 달력 종류를 확인하십시오.' : '달력에 없는 날짜입니다. 생년월일을 확인하십시오.', 'i-d'); }
+    const i = S.people.findIndex(x => x.id === p.id); if (i >= 0) S.people[i] = p; else S.people.push(p); S.cur = p.id; store(); $('fd').close(); location.hash = 'summary'; render(true);
+  };
+  function people() { $('list').innerHTML = S.people.length ? S.people.map((p, i) => `<div class="per"><button data-o="${i}"><b>${esc(p.name)}</b><small>${p.cal === 'solar' ? '양력' : p.cal === 'leap' ? '음력 윤달' : '음력'} ${p.y}. ${p.m}. ${p.d}. ${p.unknown ? '시각 모름' : `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}`}</small></button><button data-e="${i}" aria-label="${esc(p.name)} 수정">수정</button><button data-x="${i}" aria-label="${esc(p.name)} 삭제">삭제</button></div>`).join('') : '<p>아직 등록한 사람이 없습니다. <b>새로 입력</b>으로 추가하거나 명단 파일을 불러오십시오.</p>'; }
+  $('list').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const { o, e, x } = b.dataset; if (o) { S.cur = S.people[o].id; store(); $('ld').close(); render(true); } if (e) open(S.people[e]); if (x) { const p = S.people[x]; $('cx').textContent = `${p.name} 님의 정보를 이 기기에서 삭제합니다. 되돌릴 수 없습니다.`; $('cy').onclick = () => { S.people = S.people.filter(y => y.id !== p.id); store(); $('cd').close(); people(); render(); }; $('cd').showModal(); } };
+  $('people').onclick = () => { people(); $('ld').showModal(); }; $('add').onclick = () => open(); $('fc').onclick = () => $('fd').close(); $('lc').onclick = () => $('ld').close(); $('cn').onclick = () => $('cd').close(); $('i-place').onchange = lonShow; $('i-unk').onchange = unk;
+  $('quick').onclick = ev => { const b = ev.target.closest('button'); if (b) { S.cur = b.dataset.id; store(); render(true); } };
+  $('yp').onclick = () => { S.year--; render(); }; $('yn').onclick = () => { S.year++; render(); };
+  $('view').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const d = b.dataset; if (d.k) { S.topic = d.k; view(); } else if (d.go) { S.topic = d.go; location.hash = 'topics'; } else if (d.g !== undefined) { qg = d.g; view(); } else if (d.md) { X.all = d.md === '1'; view(); } else if (d.f) { X.off = X.off.includes(d.f) ? X.off.filter(x => x !== d.f) : [...X.off, d.f]; view(); } else if (d.fx) { const L = famOf(); out(`가족_궁합_분석서.${d.fx === 'pdf' ? 'pdf' : 'docx'}`, () => Exporter[d.fx]([{ fam: L }])); } else if (d.u) { D.k = d.u; view(); } else if (d.m) { const x = new Date(D.y, D.m - 1 + +d.m, 1); if (x.getFullYear() >= 1900 && x.getFullYear() <= 2099) { D.y = x.getFullYear(); D.m = x.getMonth() + 1; view(); } } };
+  $('view').onchange = ev => { if (ev.target.id === 'mb') { X.b = ev.target.value; view(); } if (ev.target.id === 'mt') { X.t = ev.target.value; view(); } };
+  $('imp').onclick = () => $('impf').click(); $('impf').onchange = async ev => { try { const v = JSON.parse(await ev.target.files[0].text()), L = (Array.isArray(v) ? v : v.people).map(clean).filter(p => { try { return p && Engine.chart(p); } catch (e) { return false; } }); let n = 0; L.forEach(p => { const same = S.people.findIndex(x => x.id === p.id || (x.name === p.name && x.y === p.y && x.m === p.m && x.d === p.d)); if (same >= 0) S.people[same] = { ...p, id: S.people[same].id }; else S.people.push(p); n++; }); if (n && !S.people.some(p => p.id === S.cur)) S.cur = S.people[0].id; store(); people(); render(); say(`${n}명을 불러왔습니다.`); } catch (e) { say('명단 파일을 읽지 못했습니다. 이 앱에서 저장한 JSON 파일인지 확인하십시오.'); } ev.target.value = ''; };
+  /* 저장 */
+  function ready(file) { $('msg').hidden = true; $('sx').textContent = file.name; $('sy').onclick = async () => { try { await navigator.share({ files: [file] }); $('sd').close(); say('파일을 내보냈습니다.'); } catch (e) { if (e.name !== 'AbortError') say('공유창을 열지 못했습니다. 다시 눌러 주십시오.'); } }; $('sd').showModal(); }
+  $('sn').onclick = () => $('sd').close();
+  let busy = false; async function out(name, make) { if (busy) return; busy = true; const bs = ['pdf', 'doc', 'allb'].map($); bs.forEach(b => b.disabled = true); say('파일을 만드는 중입니다.', 0); await new Promise(r => setTimeout(r, 40)); try { if (typeof pdfMake === 'undefined' || typeof docx === 'undefined' || typeof FONT_VFS === 'undefined') throw new Error('저장 기능을 불러오는 중입니다. 잠시 후 다시 누르십시오.'); const r = await Exporter.save(name, await make()); if (r.file) ready(r.file); else say(r); } catch (e) { say(e && e.message ? e.message : '파일을 만들지 못했습니다.', 9000); } busy = false; bs.forEach(b => b.disabled = false); }
+  const one = () => `${A.q.name}_사주분석서_${A.year}`, all = () => list().map(p => Report.analyze(p, Math.max(p.y + 1, Math.min(p.y + 98, S.year))));
+  const withFam = () => { const L = all(); return L.length > 1 ? [...L, { fam: L }] : L; };
+  $('pdf').onclick = () => out(one() + '.pdf', () => Exporter.pdf([A])); $('doc').onclick = () => out(one() + '.docx', () => Exporter.word([A]));
+  $('allb').onclick = () => { $('ax').textContent = `등록한 ${list().length}명의 풀이와 가족 궁합을 한 파일로 묶어 저장합니다.`; $('ad').showModal(); };
+  document.body.insertAdjacentHTML('beforeend', '<dialog id="ad" aria-labelledby="at"><div class="b"><h2 id="at">전체 저장</h2><p id="ax"></p><div class="end" style="flex-wrap:wrap"><button id="an">취소</button><button class="go" id="ap">PDF로 저장</button><button class="go" id="aw">Word로 저장</button></div></div></dialog>');
+  $('an').onclick = () => $('ad').close(); $('ap').onclick = () => { $('ad').close(); out(`가족_사주분석서_${S.year}.pdf`, () => Exporter.pdf(withFam())); }; $('aw').onclick = () => { $('ad').close(); out(`가족_사주분석서_${S.year}.docx`, () => Exporter.word(withFam())); };
+  $('exp').onclick = () => S.people.length ? out('사주_명단.json', async () => new Blob([JSON.stringify({ app: '평생사주', people: S.people }, null, 1)], { type: 'application/json' })) : say('저장할 명단이 없습니다.');
+  // 고른 메뉴가 늘 보이도록 옮긴다(화면 크기가 바뀔 때도)
+  function tabSee() { const n = $('tabs'), c = n.querySelector('[aria-current]'); if (c) n.scrollLeft = c.offsetLeft - (n.clientWidth - c.offsetWidth) / 2; }
+  addEventListener('resize', tabSee);
+  addEventListener('hashchange', () => { view(); scrollTo({ top: Math.min(scrollY, document.querySelector('nav').offsetTop) }); });
+  const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ year: S.year, topic: S.topic, cur: S.cur, f: $('fd').open ? { ...form(), edit } : null }));
+  const start = d => { if (d && d.year) { S.year = d.year; S.topic = d.topic || 'b'; if (d.cur) S.cur = d.cur; } render(); if (d && d.f) { open(); edit = d.f.edit; for (const k of ['name', 'sex', 'cal', 'y', 'm', 'd', 'h', 'mi', 'jasi', 'yong']) $('i-' + k).value = d.f[k]; $('i-unk').checked = d.f.unknown; unk(); } };
+  if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude && !window.Capacitor && !window.AndroidApp) navigator.serviceWorker.register('sw.js').catch(() => { /* 오프라인 저장 불가 */ });
+}
