@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>평생사주</title>
+<meta name="claude:search" content="한국 사주팔자(만세력) 앱입니다. 이름과 생년월일시를 입력하면 사주 네 기둥, 용신, 10년 대운, 올해와 월별 운세, 90세까지의 연도별 운세, 타고난 성향의 장단점, 직업운·취업운·재물·결혼·건강 등 분야별 운세, 많이 묻는 질문, 가족 궁합, 길일을 사람별로 보여 주고 Word와 PDF로 저장합니다. 자주색 바탕의 휴대전화용 화면이며 Four Pillars, BaZi, 四柱 계산기라고도 합니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6b1d3a">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="평생사주"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1115);--ink:light-dark(#241a1e,#f1e7ea);--soft:light-dark(#6d5a61,#b9a4ab);--plum:light-dark(#6b1d3a,#5a1831);--key:light-dark(#6b1d3a,#f0a9bf);--pale:light-dark(#f8eff2,#2a1b21);--line:light-dark(#e6d6dc,#43303a);--teal:light-dark(#0f6b78,#6fc6d2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 글자·여백은 모두 rem이라 화면 너비에 맞춰 함께 커지고 작아진다 */
+html{font-size:clamp(16px,14.9px + .31vw,23px);-webkit-text-size-adjust:100%}@media(max-width:339px){html{font-size:14px}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 "Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.in{max-width:65rem;margin:auto;padding-inline:max(1rem,3vw)}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:2.75rem;border-radius:0.5rem;border:1px solid var(--line);background:var(--bg);padding:0 1rem}
+button.go{background:var(--plum);border-color:var(--plum);color:#fff;font-weight:700}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}[hidden]{display:none!important}
+h1,h2,h3,.han{font-family:"Nanum Myeongjo","Noto Serif KR","Noto Serif CJK KR","AppleMyungjo",Batang,serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--plum);color:#fff;padding-block:0.875rem 1.625rem}
+.top{display:flex;align-items:center;gap:0.5rem}.top b{font-size:1.125rem;line-height:1.3;margin-right:auto}.top small{display:block;font-size:.8125rem;font-weight:400;color:#f3dbe3;white-space:nowrap}
+#view::after{content:'평생사주 2.1.1 · Code by JH';display:block;margin-top:2.5rem;text-align:center;font-size:.875rem;color:var(--soft)}
+header button{background:transparent;border-color:#ffffff66;color:#fff}
+.who{display:flex;flex-wrap:wrap;align-items:end;gap:0.875rem 2rem;margin-top:1.125rem}
+.who>div:first-child{flex:1 1 16.25rem}
+header h1{font-size:clamp(1.875rem,5vw,2.75rem);line-height:1.1;margin:0 0 0.375rem}header p{margin:0;color:#f3dbe3;font-size:0.9375rem}
+.ps{display:flex;gap:0.5rem;flex:1 1 20rem;max-width:28.75rem}
+.pl{flex:1;text-align:center}.pl small{display:block;color:#f3dbe3;font-size:0.8125rem;margin-bottom:0.25rem}
+.g{border-radius:0.5rem;padding:0.5rem 0 0.4375rem;margin-bottom:0.375rem;color:#fff;line-height:1.1}.g .han{font-size:clamp(1.875rem,7vw,2.625rem);display:block}.g span:last-child{font-size:0.8125rem}
+.e목{background:#2c7a4b}.e화{background:#c63d2d}.e토{background:#c99a2e;color:#241a1e}.e금{background:#e9e7e6;color:#241a1e}.e수{background:#20344f}
+.yr{display:flex;align-items:center;gap:0.375rem;margin-top:1rem}.yr button{padding:0;width:2.75rem}.yr output{font-weight:700;font-size:1.125rem;min-width:9.5em;text-align:center}
+</style>
+<header><div class="in">
+  <div class="top"><b>평생사주<small>Code by JH</small></b><button id="people">사람 목록</button><button id="add">새로 입력</button></div>
+  <div class="who"><div><h1 id="nm">불러오는 중</h1><p id="bi"></p><p id="sm"></p>
+    <div class="yr"><button id="yp" aria-label="이전 해">‹</button><output id="yo"></output><button id="yn" aria-label="다음 해">›</button></div></div>
+    <div class="ps" id="ps" aria-label="사주팔자"></div></div>
+  <div id="quick" aria-label="사람 바로 고르기"></div>
+</div></header>
+<div id="body">
+<style>
+nav{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:2}
+nav .in{display:flex;overflow-x:auto;gap:2px}nav a{flex:none;padding:0.8125rem 0.875rem;color:var(--soft);text-decoration:none;border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--key);font-weight:700;border-color:var(--key)}
+main{padding-block:1.625rem 7.5rem}main h2{font-size:1.625rem;line-height:1.25;margin:2.125rem 0 0.75rem;color:var(--key)}main h2:first-child{margin-top:0}main h3{font-size:1.1875rem;margin:1.625rem 0 0.5rem;color:var(--key)}
+main p{margin:0 0 0.75rem;max-width:68ch}main ul{margin:0 0 0.875rem;padding-left:1.25rem;max-width:70ch}main li{margin-bottom:0.4375rem}.small{font-size:0.875rem;color:var(--soft)}
+.scroll{overflow-x:auto;margin:0.625rem 0 1.125rem}table{border-collapse:collapse;width:100%;font-size:0.9375rem}th,td{border-bottom:1px solid var(--line);padding:0.5625rem 0.5rem;text-align:left;vertical-align:top}th{color:var(--soft);font-weight:600;font-size:0.875rem;white-space:nowrap}td.c,th.c{text-align:center;white-space:nowrap}td:first-child{white-space:nowrap}
+.tag{justify-self:start;display:inline-block;padding:1px 0.5rem;border-radius:0.375rem;color:#241a1e;white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:0.5rem;margin:0 0 0.875rem}.seg button[aria-pressed=true]{background:var(--plum);color:#fff;border-color:var(--plum)}
+.row{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:2px 0.75rem;padding:0.6875rem 0;border-bottom:1px solid var(--line);align-items:start}.row b{font-variant-numeric:tabular-nums}.row .t{grid-column:2/4;color:var(--ink)}.row .s{color:var(--soft);font-size:0.875rem}
+@media(max-width:480px){nav a{padding:0.8125rem 0.5625rem}}
+.row.now{background:var(--pale);margin-inline:-10px;padding-inline:0.625rem;border-radius:0.5rem}
+.bar{height:0.75rem;background:var(--pale);border-radius:0.25rem;overflow:hidden;margin-top:0.4375rem}.bar i{display:block;height:100%;background:#2a78d6}.bar i.lo{background:#e34948}
+#chart{width:100%;height:14.375rem;display:block}
+.qa{border-bottom:1px solid var(--line);padding:0.25rem 0 1rem}.qa h3{margin:0.875rem 0 0.375rem;color:var(--ink)}.qa p{margin-bottom:0.5rem}.qa button{font-size:0.9375rem}.big{margin:0.5rem 0}.big b{font-size:4rem;line-height:1;color:var(--key)}.pickb{max-width:35rem}.mon{margin:0 0 0.875rem}main a{color:var(--key)}
+.rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,29rem),1fr));column-gap:2.5rem}
+table{min-width:min(var(--mw,0rem),100%)}table.gr{min-width:var(--mw)}.gr td:first-child,.gr th:first-child{position:sticky;left:0;background:var(--bg)}
+@media(max-width:700px){table:not(.st){min-width:var(--mw)}table.st,.st tbody{display:block}.st thead,.st colgroup{display:none}.st tr{display:grid;gap:.15rem;padding:.7rem 0;border-bottom:1px solid var(--line)}.st td{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:.6rem;border:0;padding:.1rem 0;text-align:left!important;white-space:normal!important}.st td::before{content:attr(data-l);color:var(--soft);font-size:.875rem}}
+.bn{display:grid;grid-template-columns:8em minmax(0,1fr) 5.4em;gap:.8rem;align-items:center;margin:.5rem 0;max-width:46rem}.bn .bar{margin:0}.bn .bar i{background:var(--teal)}.bn b{font-size:.9375rem}
+.note{background:var(--pale);padding:0.75rem 1rem;border-radius:0.5rem;margin-bottom:1.125rem}
+.out{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:0.625rem 0 calc(0.625rem + env(safe-area-inset-bottom,0px));z-index:3}.out .in{display:flex;gap:0.5rem;align-items:center}.out button{flex:1 1 0;padding:0 0.5rem}#msg{position:fixed;left:1rem;right:1rem;bottom:5.375rem;margin:auto;max-width:32.5rem;background:#241a1e;color:#fff;padding:0.75rem 1rem;border-radius:0.5rem;z-index:9}
+</style>
+<style>
+#quick{display:none}
+@media(min-width:700px){#quick{display:flex;gap:0.5rem;overflow-x:auto;margin-top:1.125rem;padding:3px}#quick button{flex:none}#quick button[aria-pressed=true]{background:#fff;color:#6b1d3a;font-weight:700}main{font-size:1.0625rem}table{font-size:1rem}.seg button,nav a{font-size:1.0625rem}}
+/* 11인치 iPad 가로·넓은 화면: 왼쪽 사주 고정, 오른쪽 풀이 */
+@media(min-width:1000px){
+body{display:grid;grid-template-columns:21.75rem minmax(0,1fr)}
+header{position:sticky;top:0;height:100dvh;overflow-y:auto;padding-block:1.25rem}header .in{padding-inline:1.375rem}
+.top{flex-wrap:wrap}.top b{flex:1 0 100%;font-size:1.25rem;margin-bottom:0.25rem}.top button{flex:1}
+.who{flex-direction:column;align-items:stretch;gap:1.25rem;margin-top:1.375rem}.who>div:first-child,.ps{flex:none}.ps{max-width:none}header h1{font-size:2.375rem}.g .han{font-size:2.25rem}
+.yr{justify-content:space-between}#quick{flex-direction:column;overflow:visible;margin-top:1.375rem;padding:0}#quick button{text-align:left}
+#body .in{max-width:56.25rem;padding-inline:2rem}.out{left:21.75rem}#msg{left:23.75rem;right:2rem}}
+/* 가로로 눕힌 휴대전화: 낮은 화면에서도 풀이가 보이도록 2단 */
+@media(min-width:600px) and (max-width:999px) and (max-height:520px){html{font-size:14px}body{display:grid;grid-template-columns:15.5rem minmax(0,1fr)}header{position:sticky;top:0;height:100dvh;overflow-y:auto;padding-block:.7rem}header .in{padding-inline:.8rem}.top{flex-wrap:wrap}.top b{flex:1 0 100%}.top button{flex:1;padding:0 .4rem}.who{flex-direction:column;align-items:stretch;gap:.7rem;margin-top:.7rem}.who>div:first-child,.ps{flex:none}header h1{font-size:1.6rem}.g .han{font-size:1.6rem}.yr output{min-width:0;font-size:1rem}#quick{flex-wrap:wrap;overflow:visible}.out{left:15.5rem}#msg{left:17rem}main{padding-block:1rem 5rem;font-size:1rem}nav a{padding:.6rem .7rem}}
+/* 넓은 화면: 메뉴가 한 줄에 모두 보이도록 너비를 나눈다 */
+@media(min-width:700px){nav a{flex:1 0 auto;max-width:6rem;text-align:center;padding-inline:.35rem}}
+@media(min-width:1000px) and (max-width:1199px){.seg button,nav a{font-size:1rem}nav .in{gap:0;padding-inline:1rem}}
+/* 큰 모니터 */
+@media(min-width:1500px){#body .in{max-width:82rem}}
+</style>
+<nav aria-label="풀이 항목"><div class="in" id="tabs"></div></nav>
+<main class="in" id="view"></main>
+<div class="out"><div class="in"><button class="go" id="pdf">PDF 저장</button><button class="go" id="doc">Word 저장</button><button id="allb">전체 저장</button></div></div>
+</div>
+<div id="msg" role="status" hidden></div>
+<style>
+dialog{border:0;border-radius:0.75rem;padding:0;width:min(35rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 2rem);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0008}dialog form,dialog .b{padding:1.25rem}dialog h2{margin:0 0 0.875rem;color:var(--key);font-size:1.5rem}
+fieldset{border:0;padding:0;margin:0 0 0.875rem}label,legend{font-weight:600;font-size:0.9375rem;padding:0;display:block;margin-bottom:0.3125rem}.f{margin-bottom:0.875rem}
+input:not([type=checkbox]):not([type=radio]),select{width:100%;height:2.875rem;font-size:max(16px,1rem);border:1px solid var(--line);border-radius:0.5rem;background:var(--bg);padding:0 0.625rem}
+.g3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:0.5rem}.g2{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
+.ck{display:flex;gap:0.5rem;align-items:center;font-weight:400;min-height:2.75rem}.ck input{width:1.25rem;height:1.25rem}
+.end{display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.5rem}summary{min-height:2.75rem;display:flex;align-items:center;font-weight:600;cursor:pointer}.err{color:light-dark(#b3261e,#ffb4ab);font-weight:600}
+.per{display:flex;gap:0.5rem;align-items:center;border-bottom:1px solid var(--line);padding:0.5rem 0}.per>button:first-child{flex:1;text-align:left;border:0;background:none;padding:0.375rem 0;line-height:1.4}.per small{display:block;color:var(--soft);font-size:0.875rem}
+</style>
+<dialog id="fd" aria-labelledby="ft"><form id="ff" novalidate>
+  <h2 id="ft">새로 입력</h2>
+  <div class="g2"><div class="f"><label for="i-name">이름</label><input id="i-name" autocomplete="off" maxlength="20"></div><div class="f"><label for="i-sex">성별</label><select id="i-sex"><option value="female">여성</option><option value="male">남성</option></select></div></div>
+  <div class="f"><label for="i-cal">달력</label><select id="i-cal"><option value="solar">양력</option><option value="lunar">음력(평달)</option><option value="leap">음력(윤달)</option></select></div>
+  <fieldset><legend>생년월일</legend><div class="g3"><input id="i-y" inputmode="numeric" placeholder="연도" aria-label="태어난 연도"><input id="i-m" inputmode="numeric" placeholder="월" aria-label="태어난 월"><input id="i-d" inputmode="numeric" placeholder="일" aria-label="태어난 일"></div></fieldset>
+  <fieldset><legend>태어난 시각(24시간제)</legend><div class="g2"><input id="i-h" inputmode="numeric" placeholder="시 (0~23)" aria-label="태어난 시"><input id="i-mi" inputmode="numeric" placeholder="분 (0~59)" aria-label="태어난 분"></div><label class="ck"><input type="checkbox" id="i-unk">태어난 시각을 모릅니다</label></fieldset>
+  <div class="g2"><div class="f"><label for="i-place">출생지</label><select id="i-place"></select></div><div class="f"><label for="i-mar">혼인 상태</label><select id="i-mar"><option value="">선택 안 함</option><option value="single">미혼</option><option value="married">기혼</option></select></div></div>
+  <div class="f" id="lonf" hidden><label for="i-lon">출생지 경도(동경, °)</label><input id="i-lon" inputmode="decimal" placeholder="예: 127.5"></div>
+  <details><summary>계산 기준 바꾸기</summary>
+    <label class="ck"><input type="checkbox" id="i-sun" checked>출생지에 맞춰 시각을 보정합니다(진태양시)</label>
+    <div class="f"><label for="i-jasi">밤 11시~자정 출생의 날짜</label><select id="i-jasi"><option value="jasi">다음 날로 봅니다</option><option value="midnight">자정에 날짜를 바꿉니다</option><option value="splitJasi">야자시와 조자시를 나눕니다</option></select></div>
+    <div class="f"><label for="i-yong">용신</label><select id="i-yong"><option value="">자동 판정</option><option value="목">木 (목)</option><option value="화">火 (화)</option><option value="토">土 (토)</option><option value="금">金 (금)</option><option value="수">水 (수)</option></select></div>
+  </details>
+  <p class="err" id="fe" role="alert"></p>
+  <div class="end"><button type="button" id="fc">취소</button><button class="go" type="submit">저장하고 풀이 보기</button></div>
+</form></dialog>
+<dialog id="ld" aria-labelledby="lt"><div class="b"><h2 id="lt">사람 목록</h2><div id="list"></div>
+  <p class="small" style="margin-top:14px">입력한 정보는 이 기기에만 저장되며 외부로 보내지 않습니다. 기기를 바꾸거나 기록을 지우기 전에 명단을 저장해 두십시오.</p>
+  <div class="end" style="flex-wrap:wrap"><button id="imp">명단 불러오기</button><button id="exp">명단 저장</button><button class="go" id="lc">닫기</button></div><input type="file" id="impf" accept=".json,application/json" hidden></div></dialog>
+<dialog id="sd" aria-labelledby="st"><div class="b"><h2 id="st">파일이 준비되었습니다</h2><p id="sx"></p><p class="small">다음 화면에서 <b>파일에 저장</b>을 고르시면 iPad에 보관되고, 메일이나 AirDrop으로 보낼 수도 있습니다.</p><div class="end"><button id="sn">닫기</button><button class="go" id="sy">저장·공유하기</button></div></div></dialog>
+<dialog id="cd" aria-labelledby="ct"><div class="b"><h2 id="ct">삭제 확인</h2><p id="cx"></p><div class="end"><button id="cn">취소</button><button class="go" id="cy">삭제</button></div></div></dialog>
+<script src="lib/manseryeok.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/text.js"></script>
+<script src="js/more.js"></script>
+<script src="js/nature.js"></script>
+<script src="js/report.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+<script src="lib/fonts.js" defer></script>
+<script src="lib/docx.iife.js" defer></script>
+<script src="lib/pdfmake.min.js" defer></script>
+</body>
+</html>
