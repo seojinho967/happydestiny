@@ -5,7 +5,7 @@
   const PLACES = [['서울', 126.98], ['인천', 126.7], ['수원·경기 남부', 127.03], ['의정부·경기 북부', 127.05], ['춘천', 127.73], ['강릉', 128.88], ['원주', 127.92], ['청주', 127.49], ['충주', 127.93], ['대전', 127.38], ['세종', 127.29], ['천안', 127.15], ['전주', 127.15], ['군산', 126.74], ['광주', 126.85], ['목포', 126.39], ['여수·순천', 127.66], ['대구', 128.6], ['영천', 128.94], ['경주', 129.22], ['포항', 129.34], ['안동', 128.73], ['구미', 128.34], ['부산', 129.08], ['울산', 129.31], ['창원·마산', 128.68], ['진주', 128.11], ['제주', 126.53], ['평양', 125.75], ['직접 입력', 0]];
   const TABS = [['summary', '요약'], ['chart', '사주'], ['nature', '성향'], ['career', '직업'], ['luck', '대운'], ['year', '올해'], ['life', '평생'], ['topics', '분야별'], ['ask', '질문'], ['match', '궁합'], ['days', '길일']];
   const SAMPLE = { id: 'sample', name: '홍길동', sample: true, sex: 'male', cal: 'solar', y: 1985, m: 3, d: 21, h: 10, mi: 20, place: '서울', lon: 126.98, marital: '' };
-  const d0 = new Date(); let S = { people: [], cur: null, year: d0.getFullYear() + (d0.getMonth() >= 9 ? 1 : 0), topic: 'b' }, A = null, edit = null, timer;
+  const d0 = new Date(); const Y0 = d0.getFullYear() + (d0.getMonth() >= 9 ? 1 : 0); let S = { people: [], cur: null, year: Y0, topic: 'b' }, A = null, edit = null, timer;
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.people)) S = { ...S, people: v.people.map(clean).filter(Boolean), cur: v.cur }; } catch (e) { /* 저장소를 쓸 수 없으면 메모리에만 둔다 */ }
   function store() { try { localStorage.setItem(KEY, JSON.stringify({ people: S.people, cur: S.cur })); } catch (e) { say('이 화면에서는 명단이 저장되지 않습니다. 명단 저장으로 보관하십시오.'); } }
   function clean(p) { // 불러온 자료 검증
@@ -20,9 +20,10 @@
     let o = '', ul = false; for (const b of bs) { if (b.k !== 'li' && ul) { o += '</ul>'; ul = false; }
       if (b.k === 'h1') o += `<h2>${esc(b.t.replace(/^\d+\. /, ''))}</h2>`; if (b.k === 'h2') o += `<h3>${esc(b.t)}</h3>`; if (b.k === 'p') o += `<p${b.small ? ' class="small"' : ''}>${rich(b.t)}</p>`; if (b.k === 'li') { if (!ul) { o += '<ul>'; ul = true; } o += `<li>${rich(b.t)}</li>`; }
       if (b.k === 'bars') o += b.rows.map(([n, v, l]) => `<div class="bn"><span>${esc(n)}</span><div class="bar"><i style="width:${v}%"></i></div><b>${esc(l)}</b></div>`).join('');
-      if (b.k === 'table') { const c = i => (b.center || []).includes(i) ? ' class="c"' : ''; o += `<div class="scroll"><table class="${b.grid ? 'gr' : b.wide || (b.head && b.w.length > 2 && Math.max(...b.w) >= 3.4) ? 'st' : ''}" style="--mw:${b.grid ? b.w.length * 4.2 : b.w.length > 5 ? 38 : b.w.length > 2 ? 22 : 0}rem"><colgroup>${b.w.map(x => `<col style="width:${(x / b.w.reduce((m, n) => m + n, 0) * 100).toFixed(1)}%">`).join('')}</colgroup>${b.head ? `<thead><tr>${b.head.map((h, i) => `<th${c(i)}>${esc(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>${b.rows.map(r => `<tr>${r.map((x, i) => `<td${c(i)}${b.head ? ` data-l="${esc(b.head[i])}"` : ''}>${typeof x === 'object' ? tag(x) : i === 0 && b.label ? `<b>${esc(x)}</b>` : rich(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+      if (b.k === 'table') { const c = i => (b.center || []).includes(i) ? ' class="c"' : ''; o += `<div class="scroll"><table class="${b.grid ? 'gr' : b.wide || (b.head && b.w.length > 2 && Math.max(...b.w) >= 3.4) ? 'st' : ''}" style="--mw:${b.grid ? b.w.length * 4.2 : b.w.length > 5 ? 38 : b.w.length > 2 ? 22 : 0}rem"><colgroup>${b.w.map(x => `<col style="width:${(x / b.w.reduce((m, n) => m + n, 0) * 100).toFixed(1)}%">`).join('')}</colgroup>${b.head ? `<thead><tr>${b.head.map((h, i) => `<th${c(i)}>${esc(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>${b.rows.map(r => `<tr>${r.map((x, i) => `<td${c(i)}${b.head ? ` data-l="${esc(b.head[i])}"` : ''}><div>${typeof x === 'object' ? tag(x) : i === 0 && b.label ? `<b>${esc(x)}</b>` : rich(x)}</div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
     } return o + (ul ? '</ul>' : '');
   }
+  const kin = a => { a.kin = S.people.filter(p => p.id !== a.q.id); return a; };
   const grade = r => `<span class="tag" style="background:#${Report.GC[r.grade]}">${r.grade}</span>`;
   function lifeView() {
     const chart = `<svg id="chart" role="img" aria-label="연도별 종합 지수 그래프"></svg><p class="small">파란색은 60점 이상, 빨간색은 60점 미만입니다. 본인의 평생 안에서 비교한 상대값입니다.</p>`;
@@ -31,10 +32,11 @@
   }
   const isM = k => !'bwvpc'.includes(k), tName = k => isM(k) ? More.name(k, A.sen) : A.TN[k], tLine = (k, r) => isM(k) ? More.line(k, r, A.c, A.sen) : Text.line(k, r, A.c, A.sen);
   let D = { y: 0, m: 0, k: 'v' }, X = { b: null, t: 'family', all: false, off: [] }, qg = '';
+  const qk = x => x.q.replace(/\d/g, ''), qo = new Set(); // 펼친 질문을 기억해 연도를 바꿔도 유지한다
   function askView(n) {
-    const L = More.faq(A), GN = { 돈: '돈', 일: '일·사업', 인연: '인연·가족', 생활: '생활·건강', 나: '나', 때: '시기·주의' }, gs = [...new Set(L.map(x => x.g))]; if (!gs.includes(qg)) qg = '';
-    const want = n ? [0, 2, 6, 10].map(i => L[Math.min(i, L.length - 1)]).filter((x, i, a) => a.indexOf(x) === i) : L.filter(x => !qg || x.g === qg);
-    return `<h2>${n ? '많이 묻는 질문' : '많이 묻는 질문 ' + L.length + '가지'}</h2>` + (n ? '' : `<div class="seg"><button data-g="" aria-pressed="${!qg}">전체</button>${gs.map(g => `<button data-g="${g}" aria-pressed="${g === qg}">${GN[g]}</button>`).join('')}</div>`) + '<div class="rows">' + want.map(x => `<div class="qa"><h3>${esc(x.q)}</h3><p><b>${esc(x.a)}</b></p><p>${esc(x.r)}</p>${x.k && !(A.sen && 'roji'.includes(x.k)) ? `<button data-go="${x.k}">${esc(tName(x.k))} 연도별 보기</button>` : ''}</div>`).join('') + '</div>' + (n ? '<p><a href="#ask">질문 전체 보기</a></p>' : '');
+    const L = More.faq(A), gs = [...new Set(L.map(x => x.g))]; if (!gs.includes(qg)) qg = '';
+    const want = n ? gs.slice(0, n).map(g => L.find(x => x.g === g)) : L.filter(x => !qg || x.g === qg), all = want.every(x => qo.has(qk(x)));
+    return `<h2>${n ? '많이 묻는 질문' : '많이 묻는 질문 ' + L.length + '가지'}</h2>` + (n ? '' : `<p>궁금한 질문을 누르면 답이 열립니다.</p><div class="seg"><button data-g="" aria-pressed="${!qg}">전체</button>${gs.map(g => `<button data-g="${g}" aria-pressed="${g === qg}">${More.QG[g]}</button>`).join('')}</div><p><button data-qa="${all ? 0 : 1}">${all ? '모두 접기' : '모두 펼치기'}</button></p>`) + '<div class="rows">' + want.map(x => `<details class="qa" data-q="${esc(qk(x))}"${qo.has(qk(x)) ? ' open' : ''}><summary>${esc(x.q)}</summary><p><b>${esc(x.a)}</b></p><p>${esc(x.r)}</p>${x.k && !(A.sen && 'roji'.includes(x.k)) ? `<button data-go="${x.k}">${esc(tName(x.k))} 연도별 보기</button>` : ''}</details>`).join('') + '</div>' + (n ? '<p><a href="#ask">질문 전체 보기</a></p>' : '');
   }
   const old = p => new Date().getFullYear() - p.y;
   const famOf = () => list().filter(p => !X.off.includes(p.id)).map(p => Report.analyze(p, Math.max(p.y + 1, Math.min(p.y + 98, A.year))));
@@ -66,7 +68,7 @@
   const ro = new ResizeObserver(() => draw());
   function tab() { const h = location.hash.slice(1); return TABS.some(t => t[0] === h) ? h : 'summary'; }
   function view() {
-    if (!A) return; const t = tab(); $('tabs').innerHTML = TABS.map(([k, n]) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}>${k === 'year' ? A.year + '년' : n}</a>`).join(''); tabSee();
+    if (!A) return; const t = tab(); $('tabs').innerHTML = TABS.map(([k, n]) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}>${k === 'year' ? `연도별 운세(${A.year})` : n}</a>`).join(''); tabSee();
     const m = Report.model(A), sec = (...ns) => { const o = []; let on = false; for (const b of m) { if (b.k === 'h1') on = ns.includes(parseInt(b.t, 10)); if (on) o.push(b); } return html(o); };
     const smp = A.q.sample ? '<div class="note">예시 자료입니다. 위의 <b>새로 입력</b>을 누르시면 본인과 가족의 풀이를 볼 수 있습니다.</div>' : '';
     $('view').innerHTML = smp + (t === 'summary' ? sec(1) + askView(4) + sec(13) : t === 'chart' ? sec(2, 3) : t === 'nature' ? sec(10) : t === 'career' ? sec(11) + (A.sen || A.now.age < 19 ? '' : '<p><button data-go="o">직업운 연도별 보기</button> <button data-go="j">취업운 연도별 보기</button> <button data-go="i">이직운 연도별 보기</button></p>') : t === 'luck' ? sec(4) : t === 'year' ? sec(5) : t === 'life' ? lifeView() : t === 'topics' ? topicView() : t === 'ask' ? askView() : t === 'match' ? matchView() : dayView());
@@ -74,9 +76,9 @@
   }
   function render(top) {
     const q = who(); S.cur = q.id; S.year = Math.max(q.y + (q.cal === 'solar' ? 0 : 1), Math.min(q.y + 98, S.year));
-    try { A = Report.analyze(q, S.year); } catch (e) { say('풀이를 만들지 못했습니다: ' + e.message, 9000); return; }
+    try { A = kin(Report.analyze(q, S.year)); } catch (e) { say('풀이를 만들지 못했습니다: ' + e.message, 9000); return; }
     const c = A.c, names = ['연주', '월주', '일주', '시주']; $('nm').textContent = q.name; $('bi').textContent = Report.birth(A) + (q.place ? ' · ' + q.place : ''); $('sm').textContent = `${c.ys.label} · 용신 ${E.EH[c.ys.yong]} · 희신 ${E.EH[c.ys.hui]}`;
-    $('yo').textContent = `${A.year}년 ${A.now.score}점 ${A.now.grade}`;
+    $('yo').textContent = `${A.year}년 ${A.now.score}점 ${A.now.grade}`; $('y0').hidden = S.year === Y0 || Y0 > q.y + 98 || Y0 < q.y + 1; $('y0').textContent = `${Y0}년으로 돌아가기`;
     $('ps').innerHTML = [3, 2, 1, 0].map(i => { const p = c.ps[i]; return `<div class="pl"><small>${names[i]}</small>${p ? [[p[0], E.sh(p[0]), E.sEl(p[0])], [p[1], E.bh(p[1]), E.bEl(p[1])]].map(([k, h, e]) => `<div class="g e${e}"><span class="han">${h}</span><span>${k}·${e}</span></div>`).join('') : '<div class="g" style="background:#ffffff22"><span class="han">?</span><span>시각</span></div><div class="g" style="background:#ffffff22"><span class="han">?</span><span>미상</span></div>'}</div>`; }).join('');
     $('quick').innerHTML = list().length > 1 ? list().map(p => `<button data-id="${esc(p.id)}" aria-pressed="${p.id === q.id}">${esc(p.name)}</button>`).join('') : '';
     view(); if (top) scrollTo(0, 0);
@@ -101,15 +103,16 @@
   $('list').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const { o, e, x } = b.dataset; if (o) { S.cur = S.people[o].id; store(); $('ld').close(); render(true); } if (e) open(S.people[e]); if (x) { const p = S.people[x]; $('cx').textContent = `${p.name} 님의 정보를 이 기기에서 삭제합니다. 되돌릴 수 없습니다.`; $('cy').onclick = () => { S.people = S.people.filter(y => y.id !== p.id); store(); $('cd').close(); people(); render(); }; $('cd').showModal(); } };
   $('people').onclick = () => { people(); $('ld').showModal(); }; $('add').onclick = () => open(); $('fc').onclick = () => $('fd').close(); $('lc').onclick = () => $('ld').close(); $('cn').onclick = () => $('cd').close(); $('i-place').onchange = lonShow; $('i-unk').onchange = unk;
   $('quick').onclick = ev => { const b = ev.target.closest('button'); if (b) { S.cur = b.dataset.id; store(); render(true); } };
-  $('yp').onclick = () => { S.year--; render(); }; $('yn').onclick = () => { S.year++; render(); };
-  $('view').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const d = b.dataset; if (d.k) { S.topic = d.k; view(); } else if (d.go) { S.topic = d.go; location.hash = 'topics'; } else if (d.g !== undefined) { qg = d.g; view(); } else if (d.md) { X.all = d.md === '1'; view(); } else if (d.f) { X.off = X.off.includes(d.f) ? X.off.filter(x => x !== d.f) : [...X.off, d.f]; view(); } else if (d.fx) { const L = famOf(); out(`가족_궁합_분석서.${d.fx === 'pdf' ? 'pdf' : 'docx'}`, () => Exporter[d.fx]([{ fam: L }])); } else if (d.u) { D.k = d.u; view(); } else if (d.m) { const x = new Date(D.y, D.m - 1 + +d.m, 1); if (x.getFullYear() >= 1900 && x.getFullYear() <= 2099) { D.y = x.getFullYear(); D.m = x.getMonth() + 1; view(); } } };
+  $('yp').onclick = () => { S.year--; render(); }; $('yn').onclick = () => { S.year++; render(); }; $('y0').onclick = () => { S.year = Y0; render(); $('yn').focus(); };
+  $('view').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const d = b.dataset; if (d.k) { S.topic = d.k; view(); } else if (d.go) { S.topic = d.go; location.hash = 'topics'; } else if (d.qa) { $('view').querySelectorAll('.qa').forEach(x => d.qa === '1' ? qo.add(x.dataset.q) : qo.delete(x.dataset.q)); view(); } else if (d.g !== undefined) { qg = d.g; view(); } else if (d.md) { X.all = d.md === '1'; view(); } else if (d.f) { X.off = X.off.includes(d.f) ? X.off.filter(x => x !== d.f) : [...X.off, d.f]; view(); } else if (d.fx) { const L = famOf(); out(`가족_궁합_분석서.${d.fx === 'pdf' ? 'pdf' : 'docx'}`, () => Exporter[d.fx]([{ fam: L }])); } else if (d.u) { D.k = d.u; view(); } else if (d.m) { const x = new Date(D.y, D.m - 1 + +d.m, 1); if (x.getFullYear() >= 1900 && x.getFullYear() <= 2099) { D.y = x.getFullYear(); D.m = x.getMonth() + 1; view(); } } };
+  $('view').addEventListener('toggle', ev => { const q = ev.target.dataset && ev.target.dataset.q; if (q) ev.target.open ? qo.add(q) : qo.delete(q); }, true);
   $('view').onchange = ev => { if (ev.target.id === 'mb') { X.b = ev.target.value; view(); } if (ev.target.id === 'mt') { X.t = ev.target.value; view(); } };
   $('imp').onclick = () => $('impf').click(); $('impf').onchange = async ev => { try { const v = JSON.parse(await ev.target.files[0].text()), L = (Array.isArray(v) ? v : v.people).map(clean).filter(p => { try { return p && Engine.chart(p); } catch (e) { return false; } }); let n = 0; L.forEach(p => { const same = S.people.findIndex(x => x.id === p.id || (x.name === p.name && x.y === p.y && x.m === p.m && x.d === p.d)); if (same >= 0) S.people[same] = { ...p, id: S.people[same].id }; else S.people.push(p); n++; }); if (n && !S.people.some(p => p.id === S.cur)) S.cur = S.people[0].id; store(); people(); render(); say(`${n}명을 불러왔습니다.`); } catch (e) { say('명단 파일을 읽지 못했습니다. 이 앱에서 저장한 JSON 파일인지 확인하십시오.'); } ev.target.value = ''; };
   /* 저장 */
   function ready(file) { $('msg').hidden = true; $('sx').textContent = file.name; $('sy').onclick = async () => { try { await navigator.share({ files: [file] }); $('sd').close(); say('파일을 내보냈습니다.'); } catch (e) { if (e.name !== 'AbortError') say('공유창을 열지 못했습니다. 다시 눌러 주십시오.'); } }; $('sd').showModal(); }
   $('sn').onclick = () => $('sd').close();
   let busy = false; async function out(name, make) { if (busy) return; busy = true; const bs = ['pdf', 'doc', 'allb'].map($); bs.forEach(b => b.disabled = true); say('파일을 만드는 중입니다.', 0); await new Promise(r => setTimeout(r, 40)); try { if (typeof pdfMake === 'undefined' || typeof docx === 'undefined' || typeof FONT_VFS === 'undefined') throw new Error('저장 기능을 불러오는 중입니다. 잠시 후 다시 누르십시오.'); const r = await Exporter.save(name, await make()); if (r.file) ready(r.file); else say(r); } catch (e) { say(e && e.message ? e.message : '파일을 만들지 못했습니다.', 9000); } busy = false; bs.forEach(b => b.disabled = false); }
-  const one = () => `${A.q.name}_사주분석서_${A.year}`, all = () => list().map(p => Report.analyze(p, Math.max(p.y + 1, Math.min(p.y + 98, S.year))));
+  const one = () => `${A.q.name}_사주분석서_${A.year}`, all = () => list().map(p => kin(Report.analyze(p, Math.max(p.y + 1, Math.min(p.y + 98, S.year)))));
   const withFam = () => { const L = all(); return L.length > 1 ? [...L, { fam: L }] : L; };
   $('pdf').onclick = () => out(one() + '.pdf', () => Exporter.pdf([A])); $('doc').onclick = () => out(one() + '.docx', () => Exporter.word([A]));
   $('allb').onclick = () => { $('ax').textContent = `등록한 ${list().length}명의 풀이와 가족 궁합을 한 파일로 묶어 저장합니다.`; $('ad').showModal(); };
@@ -119,7 +122,7 @@
   // 고른 메뉴가 늘 보이도록 옮긴다(화면 크기가 바뀔 때도)
   function tabSee() { const n = $('tabs'), c = n.querySelector('[aria-current]'); if (c) n.scrollLeft = c.offsetLeft - (n.clientWidth - c.offsetWidth) / 2; }
   addEventListener('resize', tabSee);
-  addEventListener('hashchange', () => { view(); scrollTo({ top: Math.min(scrollY, document.querySelector('nav').offsetTop) }); });
+  addEventListener('hashchange', () => { view(); scrollTo({ top: Math.min(scrollY, $('body').offsetTop) }); });
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ year: S.year, topic: S.topic, cur: S.cur, f: $('fd').open ? { ...form(), edit } : null }));
   const start = d => { if (d && d.year) { S.year = d.year; S.topic = d.topic || 'b'; if (d.cur) S.cur = d.cur; } render(); if (d && d.f) { open(); edit = d.f.edit; for (const k of ['name', 'sex', 'cal', 'y', 'm', 'd', 'h', 'mi', 'jasi', 'yong']) $('i-' + k).value = d.f[k]; $('i-unk').checked = d.f.unknown; unk(); } };
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);

@@ -19,7 +19,8 @@ const Exporter = (() => {
       if (b.k === 'title') content.push({ text: b.t, fontSize: 23, bold: true, color: NAVY, margin: [0, 0, 0, 4], ...(n ? { pageBreak: 'before' } : {}) }, { text: b.s, color: '#555555', margin: [0, 0, 0, 12] });
       if (b.k === 'h1') content.push({ text: b.t, fontSize: 16, bold: true, color: NAVY, margin: [0, b.brk === false ? 14 : 0, 0, 8], headlineLevel: 1, ...(b.brk === false ? {} : { pageBreak: 'before' }) });
       if (b.k === 'h2') content.push({ text: b.t, fontSize: 12.5, bold: true, color: NAVY, margin: [0, 10, 0, 5], headlineLevel: all[i + 1] && (all[i + 1].k === 'table' || all[i + 1].k === 'p' && all[i + 2] && all[i + 2].k === 'table') ? 3 : 2 });
-      if (b.k === 'p') content.push(rt(b.t, { margin: [0, 0, 0, 6], ...(b.small ? { fontSize: 9, color: '#555555' } : {}) }));
+      if (b.q) content.push({ stack: [rt(b.t, { margin: [0, 0, 0, 6] }), rt(all[i + 1].t, { margin: [0, 0, 0, 6] })], unbreakable: true }); // 질문과 답을 한 쪽에 둔다
+      else if (b.k === 'p' && !(i && all[i - 1].q)) content.push(rt(b.t, { margin: [0, 0, 0, 6], ...(b.small ? { fontSize: 9, color: '#555555' } : {}) }));
       if (b.k === 'li') content.push({ ul: [rt(b.t)], margin: [0, 0, 0, 4] });
       if (b.k === 'chart') content.push({ image: chartPng(b.a), width: 495, margin: [0, 4, 0, 6] });
       if (b.k === 'table') {
@@ -42,7 +43,7 @@ const Exporter = (() => {
       if (b.k === 'title') out.push(new D.Paragraph({ heading: D.HeadingLevel.TITLE, pageBreakBefore: n > 0, children: [new D.TextRun({ text: b.t })] }), new D.Paragraph({ spacing: { after: 200 }, children: run(b.s, { color: '555555' }) }));
       if (b.k === 'h1') out.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, pageBreakBefore: b.brk !== false, children: [new D.TextRun({ text: b.t })] }));
       if (b.k === 'h2') out.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_2, children: [new D.TextRun({ text: b.t })] }));
-      if (b.k === 'p') out.push(new D.Paragraph({ spacing: { after: 110, line: 310 }, children: run(b.t, b.small ? { size: 18, color: '555555' } : {}) }));
+      if (b.k === 'p') out.push(new D.Paragraph({ keepNext: !!b.q, spacing: { after: 110, line: 310 }, children: run(b.t, b.small ? { size: 18, color: '555555' } : {}) }));
       if (b.k === 'li') out.push(new D.Paragraph({ numbering: { reference: 'b', level: 0 }, spacing: { after: 70, line: 300 }, children: run(b.t) }));
       if (b.k === 'chart') out.push(new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [new D.ImageRun({ type: 'png', data: Uint8Array.from(atob(chartPng(b.a).split(',')[1]), c => c.charCodeAt(0)), transformation: { width: 640, height: 250 }, altText: { title: '평생 종합 지수', description: '연도별 종합 지수 막대그래프', name: 'chart' } })] }));
       if (b.k === 'table') {

@@ -55,6 +55,7 @@ const Report = (() => {
     const nm = c.luck.length && nxt ? E.hj(nxt.g) + ' ' + nxt.g : '';
     const best = c.luck.filter(l => l.y <= c.sol.year + 88);
     const o = {
+      verdict,
       concl: `${year}년은 ${verdict}이며, 앞으로 ${fut.length}년 가운데 ${hi.join('·')}년이 상승기입니다.`,
       why: [`**${year}년의 기운** : ${E.hj(now.g)}(${now.g})년은 ${J(now.a, '과', '와')} ${J(now.b, '이', '가')} 들어오는 해입니다. 종합 지수는 ${now.score}점(${now.grade})입니다.`,
         `**사주의 중심 과제** : ${y.label} 사주로, ${J(yo, '과', '와')} ${hu}의 기운이 균형을 잡아 줍니다. ${J(gi, '이', '가')} 강한 해에는 무리를 줄여야 합니다.`,
@@ -113,7 +114,7 @@ const Report = (() => {
     const half = [mk.slice(0, 4), mk.slice(4, 8), mk.slice(8)].filter(x => x.length); half.forEach(ks => tb(['연도', '간지', ...ks.map(k => More.name(k, sen).replace(/운$/, ''))], fut.slice(0, 10).map(r => [r.y, E.hj(r.g), ...ks.map(k => cell(k, r))]), [.8, .8, ...ks.map(() => 1.4)], { center: [0, 1, 2, 3, 4, 5, 6] }));
     mk.forEach((k, i) => { h2(`9.${i + 1} ${More.name(k, sen)}`); p(pick(k).length ? `**유리한 해는 ${pick(k).join(', ')}년**, 신중해야 할 해는 ${pick(k, 1).join(', ')}년입니다.` : '성장기에 해당하여 별도의 유리한 해를 고르지 않았습니다.'); tb(['연도', '간지', '평가', '풀이', '제안'], fut.slice(0, 10).map(r => { const l = More.line(k, r, c, sen); return [r.y, E.hj(r.g), F(star(l.n), SF[l.n]), l.t, l.a]; }), [.7, .7, 1.2, 5.4, 1.9], { center: [0, 1, 2] }); });
     h1('10. 타고난 성향의 장단점'); B.push(...Nature.blocks(a)); h1(sen ? '11. 어울리는 활동' : now.age < 19 ? '11. 진로 적성' : '11. 직업운과 취업운', false); B.push(...Nature.careerBlocks(a));
-    h1('12. 많이 묻는 질문'); let gq = ''; More.faq(a).forEach(x => { if (x.g !== gq) { gq = x.g; h2({ 돈: '돈과 재물', 일: '직업과 사업', 인연: '인연과 가족', 생활: '생활과 건강', 나: '나에 대하여', 때: '시기와 주의할 점' }[gq]); } p(`**Q. ${x.q}**`); p(`**${x.a}** ${x.r}`); });
+    h1('12. 많이 묻는 질문'); let gq = ''; More.faq(a).forEach(x => { if (x.g !== gq) { gq = x.g; h2(More.QG[gq]); } p(`**Q. ${x.q}**`, { q: 1 }); p(`**${x.a}** ${x.r}`); });
     h1('13. 산출 기준과 유의 사항'); li('사주팔자·십신·공망·대운·절기는 오픈소스 만세력 라이브러리 yhj1024/manseryeok v2.0.0(MIT)으로 계산하였습니다. 원천은 한국천문연구원 음양력과 절기 자료입니다.');
     li(`시각 기준: ${q.unknown ? '출생 시각 미상' : q.solarTime === false ? '표준시 그대로 적용' : `출생지 경도 ${q.lon || 127.5}°와 균시차를 반영한 진태양시`}, 자시 처리: ${{ jasi: '23시부터 다음 날', midnight: '자정부터 다음 날', splitJasi: '야자시·조자시 구분' }[q.jasi || 'jasi']}.`);
     li('신살·12운성·용신·운세 풀이와 지수는 전통 명리 이론을 규칙으로 정리한 자동 해석이며, 유파에 따라 다를 수 있습니다. 가족 간 점수 비교에는 쓸 수 없습니다.'); li('사주는 과학적으로 검증된 예측이 아닙니다. 건강·투자·혼인·법률 결정은 실제 상황과 전문가의 의견을 기준으로 하십시오.'); li('이 자료에는 개인의 생년월일시가 담겨 있으므로 본인 동의 없이 공유하지 않는 것이 바람직합니다.');
