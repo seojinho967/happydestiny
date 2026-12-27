@@ -36,7 +36,7 @@
   const grade = r => `<span class="tag" style="background:#${Report.GC[r.grade]}">${r.grade}</span>`;
   function lifeView() {
     const chart = `<svg id="chart" role="img" aria-label="연도별 종합 지수 그래프"></svg><p class="small">파란색은 60점 이상, 빨간색은 60점 미만입니다. 본인의 평생 안에서 비교한 상대값입니다.</p>`;
-    const ten = Report.model(A).filter((b, i, a) => { const h = a.findIndex(x => x.k === 'h1' && x.t.startsWith('7.')); const e = a.findIndex(x => x.k === 'h1' && x.t.startsWith('8.')); return i >= h && i < e; });
+    const ten = Report.model(A).filter((b, i, a) => { const h = a.findIndex(x => x.k === 'h1' && x.t.startsWith('8.')); const e = a.findIndex(x => x.k === 'h1' && x.t.startsWith('9.')); return i >= h && i < e; });
     return `<h2>평생 운세</h2><p><b>앞으로의 상승기는 ${A.hi.join('·')}년, 신중해야 할 해는 ${A.low.join('·')}년입니다.</b></p>${chart}${html(ten)}<h2>연도별 평생 운세표</h2><div class="rows">` + A.life.map(r => `<div class="row${r.y === A.year ? ' now' : ''}"${r.y === A.year ? ' id="nowrow"' : ''}><div><b>${r.y}</b><div class="s">만 ${r.age}세</div></div><div><span class="han">${E.hj(r.g)}</span> ${r.g} <span class="s">대운 ${r.dw}</span><div class="bar"><i class="${r.score < 60 ? 'lo' : ''}" style="width:${r.score}%"></i></div></div><div style="text-align:right"><b>${r.score}</b><br>${grade(r)}</div><div class="t s">${esc(Report.flow(r))}</div></div>`).join('') + '</div>';
   }
   const isM = k => !'bwvpc'.includes(k), tName = k => isM(k) ? More.name(k, A.sen) : A.TN[k], tLine = (k, r) => isM(k) ? More.line(k, r, A.c, A.sen) : Text.line(k, r, A.c, A.sen);
@@ -80,7 +80,7 @@
     if (!A) return; const t = tab(); $('tabs').innerHTML = TABS.map(([k, n]) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}>${k === 'year' ? `연도별 운세(${A.year})` : n}</a>`).join(''); tabSee();
     const m = Report.model(A), sec = (...ns) => { const o = []; let on = false; for (const b of m) { if (b.k === 'h1') on = ns.includes(parseInt(b.t, 10)); if (on) o.push(b); } return html(o); };
     const smp = A.q.sample ? '<div class="note">예시 자료입니다. 위의 <b>새로 입력</b>을 누르시면 본인과 가족의 풀이를 볼 수 있습니다.</div>' : '';
-    $('view').innerHTML = smp + (t === 'summary' ? sec(1) + askView(4) + sec(13) : t === 'chart' ? sec(2, 3) : t === 'nature' ? sec(10) : t === 'career' ? sec(11) + (A.sen || A.now.age < 19 ? '' : '<p><button data-go="o">직업운 연도별 보기</button> <button data-go="j">취업운 연도별 보기</button> <button data-go="i">이직운 연도별 보기</button></p>') : t === 'luck' ? sec(4) : t === 'year' ? sec(5) : t === 'life' ? lifeView() : t === 'topics' ? topicView() : t === 'ask' ? askView() : t === 'match' ? matchView() : dayView());
+    $('view').innerHTML = smp + (t === 'summary' ? sec(1) + askView(4) + sec(14) : t === 'chart' ? sec(2, 3, 4) : t === 'nature' ? sec(11) : t === 'career' ? sec(12) + (A.sen || A.now.age < 19 ? '' : '<p><button data-go="o">직업운 연도별 보기</button> <button data-go="j">취업운 연도별 보기</button> <button data-go="i">이직운 연도별 보기</button></p>') : t === 'luck' ? sec(5) : t === 'year' ? sec(6) : t === 'life' ? lifeView() : t === 'topics' ? topicView() : t === 'ask' ? askView() : t === 'match' ? matchView() : dayView());
     ro.disconnect(); if ($('chart')) { ro.observe($('chart')); draw(); }
   }
   function render(top) {
