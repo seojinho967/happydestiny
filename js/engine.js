@@ -6,7 +6,7 @@ const Engine = (() => {
   const sEl = s => '목목화화토토금금수수'[HS.indexOf(s)], bEl = b => '수토목목토화화토금금토수'[BS.indexOf(b)];
   const sh = s => HH[HS.indexOf(s)], bh = b => BH[BS.indexOf(b)], hj = g => sh(g[0]) + bh(g[1]);
   // 지장간 비중(목화토금수)
-  const MIX = { 자: [0, 0, 0, 0, 1], 축: [0, 0, .7, .1, .2], 인: [.7, .2, .1, 0, 0], 묘: [1, 0, 0, 0, 0], 진: [.18, 0, .7, 0, .12], 사: [0, .7, .1, .2, 0], 오: [0, .8, .2, 0, 0], 미: [.12, .18, .7, 0, 0], 신: [0, 0, .1, .7, .2], 유: [0, 0, 0, 1, 0], 술: [0, .18, .7, .12, 0], 해: [.3, 0, 0, 0, .7] };
+  const MIX = { 자: [0, 0, 0, 0, 1], 축: [0, 0, .7, .1, .2], 인: [.7, .2, .1, 0, 0], 묘: [1, 0, 0, 0, 0], 진: [.18, 0, .7, 0, .12], 사: [0, .7, .1, .2, 0], 오: [0, .8, .2, 0, 0], 미: [.12, .18, .7, 0, 0], 신: [0, 0, .1, .7, .2], 유: [0, 0, 0, 1, 0], 술: [0, .12, .7, .18, 0], 해: [.3, 0, 0, 0, .7] };
   const pair = (L, a, b) => L.some(x => (x[0] === a && x[1] === b) || (x[0] === b && x[1] === a));
   const CH = ['자오', '축미', '인신', '묘유', '진술', '사해'], HA = ['자축', '인해', '묘술', '진유', '사신', '오미'], WJ = ['자미', '축오', '인유', '묘신', '진해', '사술'], HY = ['인사', '사신', '축술', '술미', '자묘'], SELF = '진오유해';
   const T3 = [['신자진', '수'], ['해묘미', '목'], ['인오술', '화'], ['사유축', '금']], B3 = [['인묘진', '목'], ['사오미', '화'], ['신유술', '금'], ['해자축', '수']];
@@ -46,12 +46,15 @@ const Engine = (() => {
     return { W, share: sh_, sup, strong, label, hot, cold, yong: ord[0], hui: ord[1], gi: ord[4], ord };
   }
 
+  // 그때의 표준시 기준 경도(1908.4~1911, 1954.3.21~1961.8.9는 127.5°). 출생지 보정을 끄면 서머타임만 뺀 표준시가 된다.
+  const stdLon = s => { const k = s.year * 1e4 + s.month * 100 + s.day; return (k >= 19080401 && k < 19120101) || (k >= 19540321 && k < 19610810) ? 127.5 : 135; };
   function chart(q) {
     const lunar = q.cal !== 'solar', b = { year: q.y, month: q.m, day: q.d, hour: q.unknown ? 12 : q.h, minute: q.unknown ? 0 : q.mi, isLunar: lunar, isLeapMonth: q.cal === 'leap', gender: q.sex };
-    const opt = { dayBoundary: q.jasi || 'jasi' }; if (q.solarTime !== false && !q.unknown) opt.trueSolarTime = { longitude: q.lon || 127.5 };
-    const r = M.calculateFourPillars({ ...b, ...opt }), r0 = M.calculateFourPillars(b), o = r.toObject(), o0 = r0.toObject();
-    let ps = [o.year, o.month, o.day, o.hour]; if (q.unknown) ps = ps.slice(0, 3);
     const sol = lunar ? M.lunarToSolar(q.y, q.m, q.d, q.cal === 'leap') : { year: q.y, month: q.m, day: q.d };
+    const std = { dayBoundary: q.jasi || 'jasi', trueSolarTime: { longitude: stdLon(sol), applyEquationOfTime: false } };
+    const opt = q.solarTime !== false && !q.unknown ? { ...std, trueSolarTime: { longitude: q.lon || 127.5 } } : std;
+    const r = M.calculateFourPillars({ ...b, ...opt }), r0 = M.calculateFourPillars({ ...b, ...std }), o = r.toObject(), o0 = r0.toObject();
+    let ps = [o.year, o.month, o.day, o.hour]; if (q.unknown) ps = ps.slice(0, 3);
     const lun = M.solarToLunar(sol.year, sol.month, sol.day), l = r.luckPillars;
     const st = new Date(Date.UTC(sol.year + l.startYears, sol.month - 1 + l.startMonths, sol.day + l.startDays));
     const c = { q, ps, dm: o.day[0], sol, lunar: lun, void: r.voidBranches, fwd: l.forward, start: [l.startYears, l.startMonths, l.startDays], dy: st.getUTCFullYear(), dmon: st.getUTCMonth() + 1 };

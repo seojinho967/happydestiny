@@ -21,10 +21,10 @@ const Report = (() => {
   const HEALTH = ['간·눈·근육의 피로와 긴장', '심장·혈액 순환·수면', '소화기와 체중, 피로 회복', '호흡기·피부·대장', '신장·방광·허리와 냉증'];
   const LIFE = ['공부·독서·숲길 산책, 초록색, 동쪽', '햇볕·운동·밝은 조명, 붉은색, 남쪽', '규칙적인 식사·저축·자격, 노란색, 중앙', '정리정돈·전문 기술·동료, 흰색, 서쪽', '휴식·수분·물가 산책, 검정·남색, 북쪽'];
   const LESS = ['고집과 과한 생각 줄이기', '과로·언쟁·한낮 무리 줄이기', '걱정과 떠안는 일 줄이기', '날카로운 말과 충동 지출 줄이기', '밤샘·지나친 걱정·추위 줄이기'];
-  const NAT = { 합: '서로 끌어당겨 결속과 도움을 뜻합니다', 충: '서로 부딪혀 변화와 이동을 뜻합니다', 형: '서로를 다듬는 긴장으로, 문서와 말다툼을 살펴야 합니다', 원진: '가까울수록 서운함이 생기기 쉬운 관계입니다', 반합: '함께 모여 기운을 키웁니다', 삼합: '세 글자가 모여 매우 강한 기운을 이룹니다' };
+  const NAT = { 합: '서로 끌어당겨 결속과 도움을 뜻합니다', 충: '서로 부딪혀 변화와 이동을 뜻합니다', 형: '서로를 다듬는 긴장으로, 문서와 말다툼을 살펴야 합니다', 원진: '가까울수록 서운함이 생기기 쉬운 관계입니다', 자형: '같은 글자가 겹쳐 자책과 고집을 줄여야 합니다', 삼형: '세 글자가 모인 강한 긴장으로, 문서·건강·다툼을 살펴야 합니다', 방합: '같은 계절의 세 글자가 모여 한 기운이 매우 강해집니다', 천간합: '겉으로 드러난 마음과 뜻이 서로 끌립니다', 천간충: '생각과 결정이 부딪히기 쉬워 서두르지 않아야 합니다', 반합: '함께 모여 기운을 키웁니다', 삼합: '세 글자가 모여 매우 강한 기운을 이룹니다' };
 
   // 조사: 한자는 읽는 소리로 받침을 판단한다
-  const RD = { 木: '목', 火: '화', 土: '토', 金: '금', 水: '수' }; [...'子丑寅卯辰巳午未申酉戌亥'].forEach((h, i) => RD[h] = E.BS[i]);
+  const RD = { 木: '목', 火: '화', 土: '토', 金: '금', 水: '수' }; [...'子丑寅卯辰巳午未申酉戌亥'].forEach((h, i) => RD[h] = E.BS[i]); [...'甲乙丙丁戊己庚辛壬癸'].forEach((h, i) => RD[h] = E.HS[i]);
   const J = (w, a, b) => { const ch = RD[w.slice(-1)] || w.slice(-1), k = (ch.charCodeAt(0) - 44032) % 28; return w + (k ? a : b); };
   function analyze(q, year) {
     const c = E.chart(q), life = E.life(c, year), now = life.find(r => r.y === year); if (!now) throw new RangeError('운세 연도는 태어난 해부터 99세까지 고를 수 있습니다.');
@@ -39,12 +39,15 @@ const Report = (() => {
     const o = [], P = ['연', '월', '일', '시'], b = c.ps.map(p => p[1]), pr = (L, x, y) => L.includes(x + y) || L.includes(y + x), K = (i, j) => `${P[i]}지 ${E.bh(b[i])}·${P[j]}지 ${E.bh(b[j])}`;
     const T3 = [['신자진', 4], ['해묘미', 0], ['인오술', 1], ['사유축', 3]]; let used = [];
     for (const [t, e] of T3) if ([...t].every(x => b.includes(x))) { o.push(['삼합', `${[...t].map(E.bh).join('')} 삼합(${H(e)})`]); used = [...t]; }
+    for (const [t, e] of [['인묘진', 0], ['사오미', 1], ['신유술', 3], ['해자축', 4]]) if ([...t].every(x => b.includes(x))) o.push(['방합', `${[...t].map(E.bh).join('')} 방합(${H(e)})`]);
+    const hy3 = ['축술미', '인사신'].filter(t => [...t].every(x => b.includes(x))); hy3.forEach(t => o.push(['삼형', `${[...t].map(E.bh).join('')} 삼형`]));
     for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
       const x = b[i], y = b[j]; if (pr(['자축', '인해', '묘술', '진유', '사신', '오미'], x, y)) o.push(['합', K(i, j) + '의 합']); if (pr(['자오', '축미', '인신', '묘유', '진술', '사해'], x, y)) o.push(['충', K(i, j) + '의 충']);
-      if (pr(['인사', '축술', '술미', '자묘'], x, y)) o.push(['형', K(i, j) + '의 형']); if (pr(['자미', '축오', '인유', '묘신', '진해', '사술'], x, y)) o.push(['원진', K(i, j) + '의 원진']);
-      for (const [t, e] of T3) if (x !== y && t.includes(x) && t.includes(y) && (x === t[1] || y === t[1] || t === '신자진') && !used.includes(x)) o.push(['반합', `${K(i, j)}의 반합(${H(e)})`]);
+      if (x === y && '진오유해'.includes(x)) o.push(['자형', K(i, j) + '의 자형']); if (pr(['인사', '사신', '축술', '술미', '자묘'], x, y) && !hy3.some(t => t.includes(x) && t.includes(y))) o.push(['형', K(i, j) + '의 형']); if (pr(['자미', '축오', '인유', '묘신', '진해', '사술'], x, y)) o.push(['원진', K(i, j) + '의 원진']);
+      for (const [t, e] of T3) if (x !== y && t.includes(x) && t.includes(y) && (x === t[1] || y === t[1]) && !used.includes(x)) o.push(['반합', `${K(i, j)}의 반합(${H(e)})`]);
+      const s = c.ps[i][0], u = c.ps[j][0], V = `${P[i]}간 ${E.sh(s)}·${P[j]}간 ${E.sh(u)}`; if (pr(['갑기', '을경', '병신', '정임', '무계'], s, u)) o.push(['천간합', V + '의 합']); if (pr(['갑경', '을신', '병임', '정계'], s, u)) o.push(['천간충', V + '의 충']);
     }
-    return (o.length ? o.slice(0, 5) : [['', '뚜렷한 합·충 없음']]).map(([k, t]) => k ? `**${t}** : ${NAT[k]}.` : '**합·충이 뚜렷하지 않은 사주** : 큰 굴곡 없이 차분한 구조로 봅니다.');
+    return (o.length ? o : [['', '뚜렷한 합·충 없음']]).map(([k, t]) => k ? `**${t}** : ${NAT[k]}.` : '**합·충이 뚜렷하지 않은 사주** : 큰 굴곡 없이 차분한 구조로 봅니다.');
   }
   function narrate({ c, now, sen, cnt, me, g5, months, fut, hi, low, year, q }) {
     const y = c.ys, yo = H(y.yong), hu = H(y.hui), gi = H(y.gi), W = c.W, top = g5.indexOf(Math.max(...g5)), miss = [0, 1, 2, 3, 4].filter(k => g5[k] === 0 && k > 0), F = c.female, idx = k => (me + k) % 5;
@@ -117,7 +120,7 @@ const Report = (() => {
     h1('11. 타고난 성향의 장단점'); B.push(...Nature.blocks(a)); h1(sen ? '12. 어울리는 활동' : now.age < 19 ? '12. 진로 적성' : '12. 직업운과 취업운', false); B.push(...Nature.careerBlocks(a));
     h1('13. 많이 묻는 질문'); let gq = ''; More.faq(a).forEach(x => { if (x.g !== gq) { gq = x.g; h2(More.QG[gq]); } p(`**Q. ${x.q}**`, { q: 1 }); p(`**${x.a}** ${x.r}`); });
     h1('14. 산출 기준과 유의 사항'); li('사주팔자·십신·공망·대운·절기는 오픈소스 만세력 라이브러리 yhj1024/manseryeok v2.0.0(MIT)으로 계산하였습니다. 원천은 한국천문연구원 음양력과 절기 자료입니다.');
-    li(`시각 기준: ${q.unknown ? '출생 시각 미상' : q.solarTime === false ? '표준시 그대로 적용' : `출생지 경도 ${q.lon || 127.5}°와 균시차를 반영한 진태양시`}, 자시 처리: ${{ jasi: '23시부터 다음 날', midnight: '자정부터 다음 날', splitJasi: '야자시·조자시 구분' }[q.jasi || 'jasi']}.`);
+    li(`시각 기준: ${q.unknown ? '출생 시각 미상' : q.solarTime === false ? '출생지 보정 없이 표준시로 적용(서머타임만 보정)' : `출생지 경도 ${q.lon || 127.5}°와 균시차를 반영한 진태양시`}, 자시 처리: ${{ jasi: '23시부터 다음 날', midnight: '자정부터 다음 날', splitJasi: '야자시·조자시 구분' }[q.jasi || 'jasi']}.`);
     li('신살·12운성·용신·운세 풀이와 지수는 전통 명리 이론을 규칙으로 정리한 자동 해석이며, 유파에 따라 다를 수 있습니다. 가족 간 점수 비교에는 쓸 수 없습니다.'); li('사주는 과학적으로 검증된 예측이 아닙니다. 건강·투자·혼인·법률 결정은 실제 상황과 전문가의 의견을 기준으로 하십시오.'); li('이 자료에는 개인의 생년월일시가 담겨 있으므로 본인 동의 없이 공유하지 않는 것이 바람직합니다.');
     p('https://github.com/yhj1024/manseryeok', { small: 1 }); return B;
   }
