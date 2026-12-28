@@ -26,7 +26,8 @@ h1,h2,h3,.han{font-family:"Nanum Myeongjo","Noto Serif KR","Noto Serif CJK KR","
 <style>
 header{background:var(--plum);color:#fff;padding-block:0.875rem 1.625rem}
 .top{display:flex;align-items:center;gap:0.5rem}.top b{font-size:1.125rem;line-height:1.3;margin-right:auto}.top small{display:block;font-size:.8125rem;font-weight:400;color:#f3dbe3;white-space:nowrap}
-#view::after{content:'평생사주 2.3.1 · Code by JH';display:block;margin-top:2.5rem;text-align:center;font-size:.875rem;color:var(--soft)}
+.lk{margin-bottom:1.5rem}.lk ol{display:flex;gap:.45rem;list-style:none;margin:.5rem 0;padding:0;max-width:23rem}.lk li{flex:1;aspect-ratio:1;display:grid;place-items:center;margin:0;padding:0;border-radius:50%;font-size:1.25rem;font-weight:700;line-height:1;border:1px solid #0002}:where(.lk li){color:#fff}
+#view::after{content:'평생사주 2.4.0 · Code by JH';display:block;margin-top:2.5rem;text-align:center;font-size:.875rem;color:var(--soft)}
 header button{background:transparent;border-color:#ffffff66;color:#fff}
 .who{display:flex;flex-wrap:wrap;align-items:end;gap:0.875rem 2rem;margin-top:1.125rem}
 .who>div:first-child{flex:1 1 16.25rem}
@@ -38,7 +39,7 @@ header h1{font-size:clamp(1.875rem,5vw,2.75rem);line-height:1.1;margin:0 0 0.375
 .yr{display:flex;align-items:center;gap:0.375rem;margin-top:1rem}.yr button{padding:0;width:2.75rem}.yr output{font-weight:700;font-size:1.125rem;min-width:9.5em;text-align:center}
 </style>
 <header><div class="in">
-  <div class="top"><b>평생사주 2.3.1<small>Code by JH</small></b><button id="people">사람 목록</button><button id="add">새로 입력</button></div>
+  <div class="top"><b>평생사주 2.4.0<small>Code by JH</small></b><button id="people">사람 목록</button><button id="add">새로 입력</button></div>
   <div class="who"><div><h1 id="nm">불러오는 중</h1><p id="bi"></p><p id="sm"></p>
     <div class="yr"><button id="yp" aria-label="이전 해">‹</button><output id="yo"></output><button id="yn" aria-label="다음 해">›</button></div><button id="y0" hidden></button></div>
     <div class="ps" id="ps" aria-label="사주팔자"></div></div>

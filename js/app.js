@@ -26,6 +26,7 @@
   function say(t, ms = 5000) { const m = $('msg'); m.textContent = t; m.hidden = false; clearTimeout(timer); if (ms) timer = setTimeout(() => m.hidden = true, ms); }
   const tag = c => c.fill && c.fill !== 'FFFFFF' ? `<span class="tag" style="background:#${c.fill}">${esc(c.t)}</span>` : rich(c.t);
   function html(bs) {
+    bs = bs.filter(b => !b.doc); // 문서에만 넣는 내용
     let o = '', ul = false; for (const b of bs) { if (b.k !== 'li' && ul) { o += '</ul>'; ul = false; }
       if (b.k === 'h1') o += `<h2>${esc(b.t.replace(/^\d+\. /, ''))}</h2>`; if (b.k === 'h2') o += `<h3>${esc(b.t)}</h3>`; if (b.k === 'p') o += `<p${b.small ? ' class="small"' : ''}>${rich(b.t)}</p>`; if (b.k === 'li') { if (!ul) { o += '<ul>'; ul = true; } o += `<li>${rich(b.t)}</li>`; }
       if (b.k === 'bars') o += b.rows.map(([n, v, l]) => `<div class="bn"><span>${esc(n)}</span><div class="bar"><i style="width:${v}%"></i></div><b>${esc(l)}</b></div>`).join('');
@@ -68,6 +69,13 @@
     return `<h2>오늘의 운세</h2><div class="note"><b>${n.getMonth() + 1}월 ${n.getDate()}일(${td.wd}) ${E.hj(td.g)}일 ${Report.star(td.n)}</b><br>${word[td.n - 1]}입니다. ${esc(Text.KEY[td.x.a])}의 기운이 들어옵니다.</div><h2>좋은 날 고르기</h2><div class="seg">${ks.map(k => `<button data-u="${k}" aria-pressed="${k === D.k}">${More.USE[k]}</button>`).join('')}</div>
     <div class="yr mon"><button data-m="-1" aria-label="이전 달">‹</button><output>${D.y}년 ${D.m}월</output><button data-m="1" aria-label="다음 달">›</button></div><p><b>${More.USE[D.k]}에 좋은 날: ${best.sort((a, b) => a - b).map(d => d + '일').join(', ')}</b></p><div class="rows">` + L.map(r => `<div class="row${best.includes(r.d) ? ' now' : ''}"><div><b>${r.d}일 (${r.wd})</b><div class="s">음 ${r.lunar}</div></div><div><span class="han">${E.hj(r.g)}</span> ${r.g} <span class="s">${esc(r.tag)}</span>${r.son && D.k === 'v' ? '<br><span class="tag" style="background:#E6F0FB">손 없는 날</span>' : ''}</div><div>${tag({ t: Report.star(r.n), fill: Report.SF[r.n] })}</div></div>`).join('') + '</div><p class="small">그달 안에서 비교한 상대 평가입니다. 가족의 일정과 계약 조건을 먼저 확인하십시오.</p>';
   }
+  // 요약에 보여 주는 행운 숫자. 날짜가 바뀌면 오늘의 숫자를 새로 그린다
+  function luckyView() {
+    const n = new Date(), a = More.lucky(A.c), b = More.lucky(A.c, n), y = A.c.ys, el = e => `${E.EL[e]}(${E.EH[e]})`, ol = (r, t) => `<ol aria-label="${t}">${r.n.map(x => `<li class="e${E.EL[x.e]}">${x.v}</li>`).join('')}</ol>`;
+    return `<section class="lk"><h2>나의 행운 숫자</h2><h3>평생 숫자</h3>${ol(a, '평생 숫자')}<p class="small">나에게 필요한 기운인 용신 ${el(y.yong)} 숫자 4개와 희신 ${el(y.hui)} 숫자 2개입니다. 언제 보아도 같습니다.</p><h3>오늘의 숫자 · ${n.getMonth() + 1}월 ${n.getDate()}일</h3>${ol(b, '오늘의 숫자')}<p class="small">용신 숫자 3개와 희신 숫자 2개에, 오늘 일진 ${b.g}(${E.hj(b.g)})의 ${el(b.de)} 숫자 1개를 더했습니다. 날마다 바뀝니다.</p><p class="small">전통 오행의 숫자를 응용해 재미로 고른 것으로, 복권 당첨 확률과는 관계가 없습니다.</p></section>`;
+  }
+  let day0 = new Date().toDateString(); const newDay = () => { const t = new Date().toDateString(); if (t !== day0 && !document.hidden) { day0 = t; view(); } };
+  document.addEventListener('visibilitychange', newDay); setInterval(newDay, 60000);
   function topicView() {
     const mk = More.keys(A), all = ['b', 'w', 'v', 'p', 'c', ...mk]; if (!all.includes(S.topic)) S.topic = 'b'; const k = S.topic, p = A.pick(k).join(', '), q = A.pick(k, 1).join(', '); return `<h2>${A.year}~${A.end}년 분야별 운세</h2><div class="seg">${all.map(x => `<button data-k="${x}" aria-pressed="${x === k}">${tName(x)}</button>`).join('')}</div><p>${k === 'c' ? `<b>특히 살필 해는 ${p}년입니다.</b>` : p ? `<b>유리한 해는 ${p}년</b>, 신중해야 할 해는 ${q}년입니다.` : '성장기에 해당합니다.'}</p><div class="rows">` +
       A.fut.map(r => { const l = tLine(k, r), v = k === 'c' ? { t: Report.CL[r.s.c], fill: Report.CF[r.s.c] } : { t: Report.star(l.n), fill: Report.SF[l.n] }; return `<div class="row${r.y === A.year ? ' now' : ''}"><div><b>${r.y}</b><div class="s">${E.hj(r.g)} ${r.g}</div></div><div><b>${esc(l.a)}</b></div><div>${tag(v)}</div><div class="t">${esc(l.t)}</div></div>`; }).join('') + '</div>';
@@ -80,7 +88,7 @@
     if (!A) return; const t = tab(); $('tabs').innerHTML = TABS.map(([k, n]) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}>${k === 'year' ? `연도별 운세(${A.year})` : n}</a>`).join(''); tabSee();
     const m = Report.model(A), sec = (...ns) => { const o = []; let on = false; for (const b of m) { if (b.k === 'h1') on = ns.includes(parseInt(b.t, 10)); if (on) o.push(b); } return html(o); };
     const smp = A.q.sample ? '<div class="note">예시 자료입니다. 위의 <b>새로 입력</b>을 누르시면 본인과 가족의 풀이를 볼 수 있습니다.</div>' : '';
-    $('view').innerHTML = smp + (t === 'summary' ? sec(1) + askView(4) + sec(14) : t === 'chart' ? sec(2, 3, 4) : t === 'nature' ? sec(11) : t === 'career' ? sec(12) + (A.sen || A.now.age < 19 ? '' : '<p><button data-go="o">직업운 연도별 보기</button> <button data-go="j">취업운 연도별 보기</button> <button data-go="i">이직운 연도별 보기</button></p>') : t === 'luck' ? sec(5) : t === 'year' ? sec(6) : t === 'life' ? lifeView() : t === 'topics' ? topicView() : t === 'ask' ? askView() : t === 'match' ? matchView() : dayView());
+    $('view').innerHTML = smp + (t === 'summary' ? sec(1) + luckyView() + askView(4) + sec(14) : t === 'chart' ? sec(2, 3, 4) : t === 'nature' ? sec(11) : t === 'career' ? sec(12) + (A.sen || A.now.age < 19 ? '' : '<p><button data-go="o">직업운 연도별 보기</button> <button data-go="j">취업운 연도별 보기</button> <button data-go="i">이직운 연도별 보기</button></p>') : t === 'luck' ? sec(5) : t === 'year' ? sec(6) : t === 'life' ? lifeView() : t === 'topics' ? topicView() : t === 'ask' ? askView() : t === 'match' ? matchView() : dayView());
     ro.disconnect(); if ($('chart')) { ro.observe($('chart')); draw(); }
   }
   function render(top) {

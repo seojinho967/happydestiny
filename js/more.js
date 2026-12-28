@@ -112,7 +112,7 @@ const More = (() => {
     { const v = Nature.nature(a); add('나', '제 타고난 장점과 단점은 무엇인가요?', v.one, `장점은 ‘${v.good.slice(0, 2).join('’, ‘')}’이고, 단점은 ‘${v.bad[0][0]}’입니다. 보완하려면 ${J(v.bad[0][1], '을', '를')} 권합니다. 자세한 내용은 ‘성향’에서 보실 수 있습니다.`, null); }
     { const mg = E.TG(c.dm, c.ps[1][0]), m = G(mg), d = G(ds); add('나', '남이 보는 제 성격은 어떤가요?', `처음 만난 사람에게는 ${FACE[m]}으로 보이기 쉽습니다.`, `사회에서의 모습을 뜻하는 월간이 ${J(mg, '이기', '이기')} 때문입니다. ${m === d ? `속마음도 비슷하여 겉과 속이 한결같다는 말을 듣는 편입니다.` : `가까운 사람 앞에서는 ${J(INNER[d], '이', '가')} 더 드러나므로, 친해지면 달라 보인다는 말을 들을 수 있습니다.`}`, null); }
     { const g = c.ps[2], L = sals(c); add('나', '제 일주와 살(殺)은 무슨 뜻인가요?', `${E.hj(g)}(${g}) 일주${L.length ? `이고, ${J(L.join('·'), '이', '가')} 있습니다.` : '이며, 두드러진 살은 없습니다.'}`, `일주는 태어난 날의 기둥으로 나와 배우자 자리를 뜻합니다. ${b0(nx.char[0])} ${L.map(k => `${J(k, '은', '는')} ${SAL[k]}입니다.`).join(' ')} 살은 나쁜 일을 예고하는 것이 아니라 성향과 쓰임을 나타내는 말입니다.`.replace(/  +/g, ' '), null); }
-    add('나', '저에게 좋은 색·숫자·방향은 무엇인가요?', `${COL[y.yong]}, 숫자 ${NUM[y.yong]}, ${DIR[y.yong]}입니다.`, `부족하거나 필요한 기운인 용신 ${H(y.yong)}를 기준으로 하며, 희신 ${H(y.hui)}의 ${J(COL[y.hui], '도', '도')} 무난합니다. 생활 속 참고로만 활용하십시오.`.replace('水를', '水를').replace(/(木|金)를/, '$1을'), null);
+    add('나', '저에게 좋은 색·숫자·방향은 무엇인가요?', `${COL[y.yong]}, 숫자 ${NUM[y.yong]}, ${DIR[y.yong]}입니다.`, `부족하거나 필요한 기운인 용신 ${H(y.yong)}를 기준으로 하며, 희신 ${H(y.hui)}의 ${J(COL[y.hui], '도', '도')} 무난합니다. 1~45에서 고른 평생 행운 숫자는 ${lucky(c).n.map(x => x.v).join(', ')}입니다. 생활 속 참고로만 활용하십시오.`.replace('水를', '水를').replace(/(木|金)를/, '$1을'), null);
     add('나', '저를 도와줄 귀인은 어떤 사람인가요?', `${gl.map(b => ANI[b] + '띠').join(', ')}인 사람이 귀인으로 풀이됩니다.`, `일간 ${E.sh(c.dm)}의 천을귀인을 기준으로 합니다. ${yrs('n')}년에 사람의 도움이 많습니다.`, 'n');
     add('때', '지금 삼재인가요?', sj ? `네, ${year}년은 ${sj}입니다.` : `아니요. 다음 삼재는 ${ns[0]}~${ns[1]}년입니다.`, `${ANI[c.ps[0][1]]}띠를 기준으로 12년마다 3년씩 돌아옵니다. ${sj ? `${ns[1]}년까지 이어지지만, ` : ''}용신이 드는 해라면 삼재라도 무난하게 지나갈 수 있어 종합 지수를 함께 보시는 것이 좋습니다.`, 'c');
     const L = c.luck.filter(l => l.age >= 15 && l.age < 85).map(l => { const r = a.life.filter(x => x.y >= l.y && x.y < l.y + 10); return { l, v: r.length ? r.reduce((s, x) => s + x.score, 0) / r.length : 0 }; }).sort((p, z) => z.v - p.v);
@@ -141,9 +141,19 @@ const More = (() => {
   /* 길일: 하루 간지를 원국·연운과 견주어 고른다. 손 없는 날은 음력 끝수 9·0일 */
   const USE = { v: '이사', e: '계약·매매', b: '개업·사업', w: '결혼·약혼', j: '면접·지원', s: '시험·공부', t: '여행', n: '모임·만남' };
   const dayG = (y, m, d) => Manse.calculateFourPillars({ year: y, month: m, day: d, hour: 12, minute: 0 }).toObject();
+  /* 행운 숫자: 1~45 가운데 끝자리가 오행의 수(목 3·8, 화 2·7, 토 5·0, 금 4·9, 수 1·6)인 것에서 고른다.
+     평생 숫자는 용신 4개+희신 2개, 오늘의 숫자는 용신 3개+희신 2개+그날 일간의 오행 1개. 같은 사주·같은 날이면 늘 같다. */
+  const LAST = [[3, 8], [2, 7], [5, 0], [4, 9], [1, 6]];
+  function lucky(c, dt) {
+    const g = dt ? dayG(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()).day : '', de = g ? E.EL.indexOf(E.sEl(g[0])) : -1, y = c.ys;
+    let h = 2166136261; for (const x of c.ps.join('') + (dt ? `${dt.getFullYear()}-${dt.getMonth() + 1}-${dt.getDate()}` : '')) h = Math.imul(h ^ x.charCodeAt(0), 16777619);
+    const rnd = n => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) % n; };
+    const o = []; for (const [e, n] of dt ? [[y.yong, 3], [y.hui, 2], [de, 1]] : [[y.yong, 4], [y.hui, 2]]) { const L = Array.from({ length: 45 }, (_, i) => i + 1).filter(v => LAST[e].includes(v % 10) && !o.some(x => x.v === v)); for (let i = 0; i < n; i++) o.push({ v: L.splice(rnd(L.length), 1)[0], e }); }
+    return { n: o.sort((a, b) => a.v - b.v), g, de };
+  }
   function days(a, y, m, k) {
     const n = new Date(y, m, 0).getDate(), L = []; for (let d = 1; d <= n; d++) { const o = dayG(y, m, d), x = E.raw(a.c, o.day, o.year), l = Manse.solarToLunar(y, m, d); L.push({ d, wd: '일월화수목금토'[new Date(y, m - 1, d).getDay()], g: o.day, x, lunar: `${l.isLeapMonth ? '윤' : ''}${l.month}.${l.day}`, son: l.day % 10 === 9 || l.day % 10 === 0, v: x.v * .55 + (x.t[k] || 0) * 3 - x.t.c * .8 }); }
     const mu = L.reduce((s, r) => s + r.v, 0) / n, sd = Math.sqrt(L.reduce((s, r) => s + (r.v - mu) ** 2, 0) / n) || 1; return L.map(r => { const z = (r.v - mu) / sd; return { ...r, n: z >= 1.1 ? 5 : z >= .4 ? 4 : z > -.5 ? 3 : z > -1.2 ? 2 : 1, tag: T.tagWord({ ...r.x, age: 30 }) }; });
   }
-  return { keys, name, line, faq, QG, sals, match, days, samjae, USE, ANI };
+  return { keys, name, line, faq, QG, sals, match, days, lucky, samjae, USE, ANI };
 })();
