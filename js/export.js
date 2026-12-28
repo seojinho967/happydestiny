@@ -13,26 +13,52 @@ const Exporter = (() => {
   }
   // 막대 블록은 문서에서 별 표로 바꾼다
   const flat = a => Report.model(a).map(b => b.k === 'bars' ? { k: 'table', head: ['항목', '정도', '수준'], rows: b.rows.map(([n, v, l]) => [n, '★'.repeat(Math.max(1, Math.round(v / 20))) + '☆'.repeat(5 - Math.max(1, Math.round(v / 20))), l]), w: [2, 2, 2], label: 1, center: [1, 2] } : b);
+  /* PDF 글꼴에 있는 글자 목록(cmap)을 읽는다 */
+  let cov; function covered(ch) {
+    if (!cov) {
+      cov = new Set(); const s = atob(FONT_VFS['KR-Regular.otf']), u2 = i => s.charCodeAt(i) << 8 | s.charCodeAt(i + 1), u4 = i => u2(i) * 65536 + u2(i + 2); let c = 0;
+      for (let i = 0; i < u2(4); i++) if (s.substr(12 + i * 16, 4) === 'cmap') c = u4(12 + i * 16 + 8);
+      for (let i = 0; i < u2(c + 2); i++) {
+        const t = c + u4(c + 4 + i * 8 + 4), f = u2(t);
+        if (f === 12) for (let g = 0; g < u4(t + 12); g++) { const q = t + 16 + g * 12; for (let x = u4(q); x <= u4(q + 4); x++) cov.add(x); }
+        if (f === 4) { const n = u2(t + 6) / 2, en = t + 14, st = en + n * 2 + 2, de = st + n * 2, ro = de + n * 2; for (let g = 0; g < n; g++) for (let x = u2(st + g * 2); x <= u2(en + g * 2) && x < 65535; x++) { const r = u2(ro + g * 2), k = r ? u2(ro + g * 2 + r + (x - u2(st + g * 2)) * 2) : x; if (k && (r ? k + u2(de + g * 2) : x + u2(de + g * 2)) & 65535) cov.add(x); } }
+      }
+    }
+    return cov.has(ch.codePointAt(0));
+  }
+  const odd = t => [...String(t)].some(c => c > ' ' && !covered(c));
+  /* 글을 너비(pt)에 맞춰 줄을 나눠 그림으로 만든다 */
+  function textPng(t, w, o) {
+    const K = 3, fz = o.fontSize || 10.5, lh = fz * 1.5, F = b => `${b ? 'bold ' : ''}${fz * K}px "Noto Sans CJK KR","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif`, cv = document.createElement('canvas'), g = cv.getContext('2d'), L = [[]]; let x = 0;
+    const seg = s => typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('ko').segment(s)].map(q => q.segment) : [...s];
+    for (const q of parts(t)) for (const wd of q.x.split(/(?<= )/)) {
+      g.font = F(q.b || o.bold); const put = s => { const m = g.measureText(s).width / K; if (x + m > w && x) { L.push([]); x = 0; } L[L.length - 1].push([s, x, q.b || o.bold]); x += m; };
+      if (g.measureText(wd).width / K > w) seg(wd).forEach(put); else put(wd);
+    }
+    const W = L.length > 1 ? w : Math.min(w, x + 1); cv.width = Math.ceil(W * K); cv.height = Math.ceil(L.length * lh * K); g.fillStyle = o.fillColor || '#ffffff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = o.color || INK; g.textBaseline = 'middle';
+    L.forEach((l, i) => l.forEach(([s, a, b]) => { g.font = F(b); g.fillText(s, a * K, (i + .5) * lh * K); }));
+    return { image: cv.toDataURL('image/png'), width: W, ...(o.margin ? { margin: o.margin } : {}), ...(o.alignment ? { alignment: o.alignment } : {}), ...(o.fillColor ? { fillColor: o.fillColor } : {}) };
+  }
   function pdfDoc(list) {
-    const content = []; const rt = (t, o = {}) => ({ text: parts(t).map(o2 => ({ text: o2.x, bold: o2.b || o.bold })), ...o });
+    const content = []; const rt = (t, o = {}, w = 495) => odd(t) ? textPng(t, w, o) : ({ text: parts(t).map(o2 => ({ text: o2.x, bold: o2.b || o.bold })), ...o });
     list.forEach((a, n) => flat(a).forEach((b, i, all) => {
-      if (b.k === 'title') content.push({ text: b.t, fontSize: 23, bold: true, color: NAVY, margin: [0, 0, 0, 4], ...(n ? { pageBreak: 'before' } : {}) }, { text: b.s, color: '#555555', margin: [0, 0, 0, 12] });
+      if (b.k === 'title') content.push({ ...rt(b.t, { fontSize: 23, bold: true, color: NAVY, margin: [0, 0, 0, 4] }), ...(n ? { pageBreak: 'before' } : {}) }, rt(b.s, { color: '#555555', margin: [0, 0, 0, 12] }));
       if (b.k === 'h1') content.push({ text: b.t, fontSize: 16, bold: true, color: NAVY, margin: [0, b.brk === false ? 14 : 0, 0, 8], headlineLevel: 1, ...(b.brk === false ? {} : { pageBreak: 'before' }) });
       if (b.k === 'h2') content.push({ text: b.t, fontSize: 12.5, bold: true, color: NAVY, margin: [0, 10, 0, 5], headlineLevel: all[i + 1] && (all[i + 1].k === 'table' || all[i + 1].k === 'p' && all[i + 2] && all[i + 2].k === 'table') ? 3 : 2 });
       if (b.q) content.push({ stack: [rt(b.t, { margin: [0, 0, 0, 6] }), rt(all[i + 1].t, { margin: [0, 0, 0, 6] })], unbreakable: true }); // 질문과 답을 한 쪽에 둔다
       else if (b.k === 'p' && !(i && all[i - 1].q)) content.push(rt(b.t, { margin: [0, 0, 0, 6], ...(b.small ? { fontSize: 9, color: '#555555' } : {}) }));
-      if (b.k === 'li') content.push({ ul: [rt(b.t)], margin: [0, 0, 0, 4] });
+      if (b.k === 'li') content.push({ ul: [rt(b.t, {}, 480)], margin: [0, 0, 0, 4] });
       if (b.k === 'chart') content.push({ image: chartPng(b.a), width: 495, margin: [0, 4, 0, 6] });
       if (b.k === 'table') {
-        const s = b.w.reduce((x, y) => x + y, 0), al = i => (b.center || []).includes(i) ? 'center' : 'left', fz = b.small ? 8 : 9, pad = b.small ? 2 : 3.5, full = 495 - b.w.length * 9;
-        const body = (b.head ? [b.head.map(h => ({ text: h, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center', fontSize: fz }))] : []).concat(b.rows.map(r => r.map((c, i) => { const q = cellOf(c); return rt(q.t, { fontSize: fz, alignment: al(i), bold: !!(b.label && i === 0), fillColor: q.fill ? '#' + q.fill : b.label && i === 0 ? '#f7eef1' : null }); })));
+        const s = b.w.reduce((x, y) => x + y, 0), al = i => (b.center || []).includes(i) ? 'center' : 'left', fz = b.small ? 8 : 9, pad = b.small || a.yuk ? 2 : 3.5, full = 495 - b.w.length * 9;
+        const body = (b.head ? [b.head.map(h => ({ text: h, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center', fontSize: fz }))] : []).concat(b.rows.map(r => r.map((c, i) => { const q = cellOf(c); return rt(q.t, { fontSize: fz, alignment: al(i), bold: !!(b.label && i === 0), fillColor: q.fill ? '#' + q.fill : b.label && i === 0 ? '#f7eef1' : null }, b.w[i] / s * full); })));
         content.push({ table: { headerRows: b.head ? 1 : 0, dontBreakRows: true, keepWithHeaderRows: b.head ? 1 : 0, widths: b.w.map(x => x / s * full), body }, layout: { hLineColor: () => '#cfcfcf', vLineColor: () => '#cfcfcf', hLineWidth: () => .5, vLineWidth: () => .5, paddingTop: () => pad, paddingBottom: () => pad, paddingLeft: () => 4, paddingRight: () => 4 }, margin: [0, 4, 0, 10] });
         // 짧은 표는 소제목과 함께 한 쪽에 둔다
         const back = all[i - 1] && all[i - 1].k === 'h2' ? 2 : all[i - 1] && all[i - 1].k === 'p' && all[i - 2] && all[i - 2].k === 'h2' ? 3 : 0;
         if (back && b.rows.length <= 9) { const g = content.splice(-back); delete g[0].headlineLevel; content.push({ stack: g, unbreakable: true }); }
       }
     }));
-    return { pageSize: 'A4', pageMargins: [50, 48, 50, 46], defaultStyle: { font: 'KR', fontSize: 10.5, lineHeight: 1.3, color: INK }, info: { title: list.length > 1 ? '가족 사주 분석서' : list[0].fam ? '가족 궁합 분석서' : `${list[0].q.name} 님 사주 분석서` }, footer: (p, t) => ({ text: `${p} / ${t}`, alignment: 'center', fontSize: 8, color: '#777777', margin: [0, 14, 0, 0] }), pageBreakBefore: (nd, f) => nd.headlineLevel && nd.pageBreak !== 'before' && (nd.headlineLevel === 3 ? nd.startPosition.verticalRatio > .8 : f.length === 0), content };
+    return { pageSize: 'A4', pageMargins: list[0].yuk ? [50, 34, 50, 38] : [50, 48, 50, 46], defaultStyle: { font: 'KR', fontSize: list[0].yuk ? 10 : 10.5, lineHeight: list[0].yuk ? 1.2 : 1.3, color: INK }, info: { title: list.length > 1 ? '가족 사주 분석서' : list[0].fam ? '가족 궁합 분석서' : list[0].yuk ? '육효 점괘 풀이' : `${list[0].q.name} 님 사주 분석서` }, footer: (p, t) => ({ text: `${p} / ${t}`, alignment: 'center', fontSize: 8, color: '#777777', margin: [0, 14, 0, 0] }), pageBreakBefore: (nd, f) => nd.headlineLevel && nd.pageBreak !== 'before' && (nd.headlineLevel === 3 ? nd.startPosition.verticalRatio > .8 : f.length === 0), content };
   }
   const pdf = list => new Promise((ok, no) => { try { pdfMake.createPdf(pdfDoc(list), null, { KR: { normal: 'KR-Regular.otf', bold: 'KR-Bold.otf', italics: 'KR-Regular.otf', bolditalics: 'KR-Bold.otf' } }, FONT_VFS).getBlob(ok); } catch (e) { no(e); } });
   function word(list) {

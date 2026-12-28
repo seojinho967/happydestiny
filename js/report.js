@@ -84,7 +84,7 @@ const Report = (() => {
 
   /* 문서 모델: h1·h2·p·li·table·chart */
   function model(a) {
-    if (a.fam) return [{ k: 'title', t: '가족 궁합 분석서', s: a.fam.map(x => x.q.name).join(', ') }, ...Nature.famBlocks(a.fam)];
+    if (a.fam) return [{ k: 'title', t: '가족 궁합 분석서', s: a.fam.map(x => x.q.name).join(', ') }, ...Nature.famBlocks(a.fam)]; if (a.yuk) return Yuk.model(a.yuk);
     const { c, q, now, fut, TN, sen, year, pick, nx } = a, B = [], h1 = (t, brk = true) => B.push({ k: 'h1', t, brk }), h2 = t => B.push({ k: 'h2', t }), p = (t, o) => B.push({ k: 'p', t, ...o }), li = t => B.push({ k: 'li', t }), tb = (head, rows, w, o) => B.push({ k: 'table', head, rows, w, ...o });
     const fs = (k, r) => { const l = T.line(k, r, c, sen); return k === 'c' ? F(CL[r.s.c], CF[r.s.c]) : F(star(l.n), SF[l.n]); };
     B.push({ k: 'title', t: `${q.name} 님 사주팔자 및 평생 운세`, s: `${year}년 ${now.g}년 운세 · 연도별 평생 운세 · 분야별 운세` });
@@ -120,8 +120,10 @@ const Report = (() => {
     mk.forEach((k, i) => { h2(`10.${i + 1} ${More.name(k, sen)}`); p(pick(k).length ? `**유리한 해는 ${pick(k).join(', ')}년**, 신중해야 할 해는 ${pick(k, 1).join(', ')}년입니다.` : '성장기에 해당하여 별도의 유리한 해를 고르지 않았습니다.'); tb(['연도', '간지', '평가', '풀이', '제안'], fut.slice(0, 10).map(r => { const l = More.line(k, r, c, sen); return [r.y, E.hj(r.g), F(star(l.n), SF[l.n]), l.t, l.a]; }), [.7, .7, 1.2, 5.4, 1.9], { center: [0, 1, 2] }); });
     h1('11. 타고난 성향의 장단점'); B.push(...Nature.blocks(a)); h1(sen ? '12. 어울리는 활동' : now.age < 19 ? '12. 진로 적성' : '12. 직업운과 취업운', false); B.push(...Nature.careerBlocks(a));
     h1('13. 많이 묻는 질문'); let gq = ''; More.faq(a).forEach(x => { if (x.g !== gq) { gq = x.g; h2(More.QG[gq]); } p(`**Q. ${x.q}**`, { q: 1 }); p(`**${x.a}** ${x.r}`); });
-    h1('14. 산출 기준과 유의 사항'); li('사주팔자·십신·공망·대운·절기는 오픈소스 만세력 라이브러리 yhj1024/manseryeok v2.0.0(MIT)으로 계산하였습니다. 원천은 한국천문연구원 음양력과 절기 자료입니다.');
+    h1('14. 자미두수 풀이', a.c.ps.length > 3); B.push(...Ziwei.blocks(a));
+    h1('15. 산출 기준과 유의 사항', false); li('사주팔자·십신·공망·대운·절기는 오픈소스 만세력 라이브러리 yhj1024/manseryeok v2.0.0(MIT)으로 계산하였습니다. 원천은 한국천문연구원 음양력과 절기 자료입니다.');
     li(`시각 기준: ${q.unknown ? '출생 시각 미상' : q.solarTime === false ? '출생지 보정 없이 표준시로 적용(서머타임만 보정)' : `출생지 경도 ${q.lon || 127.5}°와 균시차를 반영한 진태양시`}, 자시 처리: ${{ jasi: '23시부터 다음 날', midnight: '자정부터 다음 날', splitJasi: '야자시·조자시 구분' }[q.jasi || 'jasi']}.`);
+    li('자미두수는 오픈소스 iztro v2.7.1(MIT)으로 별을 배치하였으며, 음력 날짜는 한국 음력을 씁니다. 윤달은 15일까지 그달로, 16일부터 다음 달로 봅니다. 해는 음력 설에 바뀌고, 밤 11시부터의 날짜는 위의 자시 처리를 따릅니다.');
     li('신살·12운성·용신·운세 풀이와 지수는 전통 명리 이론을 규칙으로 정리한 자동 해석이며, 유파에 따라 다를 수 있습니다. 가족 간 점수 비교에는 쓸 수 없습니다.'); li('사주는 과학적으로 검증된 예측이 아닙니다. 건강·투자·혼인·법률 결정은 실제 상황과 전문가의 의견을 기준으로 하십시오.'); li('이 자료에는 개인의 생년월일시가 담겨 있으므로 본인 동의 없이 공유하지 않는 것이 바람직합니다.');
     p('https://github.com/yhj1024/manseryeok', { small: 1 }); return B;
   }

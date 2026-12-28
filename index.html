@@ -27,7 +27,7 @@ h1,h2,h3,.han{font-family:"Nanum Myeongjo","Noto Serif KR","Noto Serif CJK KR","
 header{background:var(--plum);color:#fff;padding-block:0.875rem 1.625rem}
 .top{display:flex;align-items:center;gap:0.5rem}.top b{font-size:1.125rem;line-height:1.3;margin-right:auto}.top small{display:block;font-size:.8125rem;font-weight:400;color:#f3dbe3;white-space:nowrap}
 .lk{margin-bottom:1.5rem}.lk ol{display:flex;gap:.45rem;list-style:none;margin:.5rem 0;padding:0;max-width:23rem}.lk li{flex:1;aspect-ratio:1;display:grid;place-items:center;margin:0;padding:0;border-radius:50%;font-size:1.25rem;font-weight:700;line-height:1;border:1px solid #0002}:where(.lk li){color:#fff}
-#view::after{content:'평생사주 2.4.0 · Code by JH';display:block;margin-top:2.5rem;text-align:center;font-size:.875rem;color:var(--soft)}
+#view::after{content:'평생사주 2.5.1 · Code by JH';display:block;margin-top:2.5rem;text-align:center;font-size:.875rem;color:var(--soft)}
 header button{background:transparent;border-color:#ffffff66;color:#fff}
 .who{display:flex;flex-wrap:wrap;align-items:end;gap:0.875rem 2rem;margin-top:1.125rem}
 .who>div:first-child{flex:1 1 16.25rem}
@@ -39,7 +39,7 @@ header h1{font-size:clamp(1.875rem,5vw,2.75rem);line-height:1.1;margin:0 0 0.375
 .yr{display:flex;align-items:center;gap:0.375rem;margin-top:1rem}.yr button{padding:0;width:2.75rem}.yr output{font-weight:700;font-size:1.125rem;min-width:9.5em;text-align:center}
 </style>
 <header><div class="in">
-  <div class="top"><b>평생사주 2.4.0<small>Code by JH</small></b><button id="people">사람 목록</button><button id="add">새로 입력</button></div>
+  <div class="top"><b>평생사주 2.5.1<small>Code by JH</small></b><button id="people">사람 목록</button><button id="add">새로 입력</button></div>
   <div class="who"><div><h1 id="nm">불러오는 중</h1><p id="bi"></p><p id="sm"></p>
     <div class="yr"><button id="yp" aria-label="이전 해">‹</button><output id="yo"></output><button id="yn" aria-label="다음 해">›</button></div><button id="y0" hidden></button></div>
     <div class="ps" id="ps" aria-label="사주팔자"></div></div>
@@ -84,7 +84,13 @@ header{position:sticky;top:0;height:100dvh;overflow-y:auto;padding-block:1.25rem
 /* 넓은 화면: 메뉴가 한 줄에 모두 보이도록 너비를 나눈다 */
 @media(min-width:700px){nav a{flex:1 0 auto;max-width:6rem;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.3;padding-inline:.35rem}}
 @media(min-width:1300px){nav a[href="#year"]{max-width:none;white-space:nowrap}}
-@media(min-width:1000px) and (max-width:1199px){.seg button,nav a{font-size:1rem}nav .in{gap:0;padding-inline:.6rem}nav a{padding-inline:.2rem;font-size:.95rem}}
+@media(min-width:1000px) and (max-width:1399px){.seg button,nav a{font-size:1rem}nav .in{gap:0;padding-inline:.6rem}nav a{padding-inline:.2rem;font-size:.95rem}}
+@media(min-width:700px) and (max-width:833px){nav .in{gap:0;padding-inline:.6rem}nav a{padding-inline:.15rem;font-size:1rem}}
+@media(min-width:1000px) and (max-width:1149px){body{grid-template-columns:19rem minmax(0,1fr)}header .in{padding-inline:1rem}.out{left:19rem}#msg{left:21rem}nav .in{padding-inline:.4rem}nav a{padding-inline:.1rem;font-size:.875rem}nav a[href='#year']{max-width:4.75rem}.yr output{min-width:0}}
+/* 자미두수 명반과 육효 */
+.zg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:.75rem 0;max-width:56rem}.zc{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:.2rem;height:auto;min-height:7.5rem;padding:.4rem;text-align:left;font-weight:400;border-radius:.375rem;line-height:1.3;min-width:0}.zc>b{color:var(--key);font-size:.9375rem}.zc.me{background:var(--pale);border-color:var(--key)}.zc small{margin-top:auto;color:var(--soft);font-size:.75rem}.zc small i{font-style:normal;font-weight:700;color:var(--key)}.zs{display:flex;flex-wrap:wrap;gap:0 .35rem;font-size:.8125rem}.zm{font-size:1rem;font-weight:700}.zn{color:var(--soft)}.zg{color:light-dark(#1b7339,#86d99b)}.zx{color:light-dark(#b3261e,#ffb4ab)}.zs em{font-style:normal;font-size:.6875rem;font-weight:700;border:1px solid currentColor;border-radius:3px;padding:0 2px;margin-left:1px}.zmid{grid-column:2/4;grid-row:2/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;text-align:center;color:var(--soft)}.zmid b{font-size:1.25rem;color:var(--ink)}main p[id^=z-]{scroll-margin-top:4.5rem}
+.yk{background:var(--pale);border-radius:.5rem;padding:.75rem 1rem;margin:.5rem 0 1.125rem;max-width:40rem}.yk p{margin-bottom:.5rem}.yl{display:grid;grid-template-columns:2.6rem 5.4rem 5rem 2.2rem minmax(0,1fr);gap:.4rem;align-items:center;min-height:2.1rem}.yl.y2{grid-template-columns:2.6rem 6rem minmax(0,1fr)}.yl .s{color:var(--soft);font-size:.875rem}.yb{display:flex;height:.7rem}.yb i{flex:1;background:var(--ink)}.yb.yin{gap:1rem}.yb.mv i{background:light-dark(#b3261e,#ffb4ab)}.coin{display:inline-flex;gap:.4rem;margin-right:.75rem;vertical-align:middle}.coin i{display:grid;place-items:center;width:2.9rem;height:2.9rem;border-radius:50%;font-style:normal;font-size:.875rem;border:2px solid var(--line);color:var(--ink)}.coin i.h{background:#e8c766;border-color:#b58f22;color:#241a1e;font-weight:700}
+@media(max-width:480px){.zc{padding:.25rem;min-height:7rem}.zc>b{font-size:.8125rem}.zm{font-size:.875rem}.zs{font-size:.75rem;gap:0 .25rem}.zc small{font-size:.6875rem}.yk{padding:.6rem}.yl{grid-template-columns:2.2rem 5rem 4rem 2rem minmax(0,1fr);gap:.3rem;font-size:.9375rem}}
 /* 큰 모니터 */
 @media(min-width:1500px){#body .in{max-width:82rem}}
 </style>
@@ -125,12 +131,15 @@ input:not([type=checkbox]):not([type=radio]),select{width:100%;height:2.875rem;f
 <dialog id="sd" aria-labelledby="st"><div class="b"><h2 id="st">파일이 준비되었습니다</h2><p id="sx"></p><p class="small">다음 화면에서 <b>파일에 저장</b>을 고르시면 iPad에 보관되고, 메일이나 AirDrop으로 보낼 수도 있습니다.</p><div class="end"><button id="sn">닫기</button><button class="go" id="sy">저장·공유하기</button></div></div></dialog>
 <dialog id="cd" aria-labelledby="ct"><div class="b"><h2 id="ct">삭제 확인</h2><p id="cx"></p><div class="end"><button id="cn">취소</button><button class="go" id="cy">삭제</button></div></div></dialog>
 <script src="lib/manseryeok.js"></script>
+<script src="lib/iztro.min.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/text.js"></script>
 <script src="js/more.js"></script>
 <script src="js/nature.js"></script>
 <script src="js/sipsung.js"></script>
 <script src="js/report.js"></script>
+<script src="js/ziwei.js"></script>
+<script src="js/yuk.js"></script>
 <script src="js/export.js"></script>
 <script src="js/app.js"></script>
 <script src="lib/fonts.js" defer></script>
