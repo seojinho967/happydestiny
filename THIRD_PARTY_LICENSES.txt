@@ -90,7 +90,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-===== Noto Sans CJK KR (SIL OFL 1.1) =====
+===== Noto Sans CJK KR, Noto Serif KR (SIL OFL 1.1) =====
+육효 엽전의 글자 모양은 Noto Serif KR을 바탕으로 그렸습니다.
 Google Inc.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

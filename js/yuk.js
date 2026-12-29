@@ -131,8 +131,8 @@ const Yuk = (() => {
     return B;
   }
   const model = r => { const k = cast(r.v, r.t); return [{ k: 'title', t: '육효 점괘 풀이', s: `${r.who ? r.who + ' 님 · ' : ''}${when(r.t)}` }, { k: 'table', head: null, rows: [['질문', r.q ? `${r.q} (${CAT[r.k][0]})` : CAT[r.k][0]], ['괘', k.name + (k.cname ? ` → ${k.cname}` : ' (변하지 않음)')]], w: [1.3, 5], label: 1 }, ...blocks(r)]; };
-  const toss = () => { const u = new Uint8Array(1); let n = 0; for (let i = 0; i < 3; i++) { crypto.getRandomValues(u); n += u[0] & 1; } return n; }; // 숫자 면이 나온 개수
-  const val = n => 6 + n; // 0 노음, 1 소양, 2 소음, 3 노양
+  const toss = () => [...crypto.getRandomValues(new Uint8Array(3))].map(x => x & 1); // 엽전 세 닢. 1이 뒷면(양 3), 0이 앞면(음 2)
+  const val = n => 6 + n; // n은 뒷면의 개수. // 0 노음, 1 소양, 2 소음, 3 노양
   const clean = r => { if (!r || !Array.isArray(r.v) || r.v.length !== 6 || r.v.some(x => ![6, 7, 8, 9].includes(x)) || !CAT[r.k] || !r.t) return null; const n = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, t = r.t; if (!(n(t.y, 1901, 2099) && n(t.m, 1, 12) && n(t.d, 1, 31) && n(t.h, 0, 23) && n(t.mi, 0, 59))) return null; return { id: String(r.id || Math.random().toString(36).slice(2)), v: [...r.v], k: r.k, q: String(r.q || '').slice(0, 60), sex: r.sex === 'female' ? 'female' : 'male', who: String(r.who || '').slice(0, 20), t: { y: t.y, m: t.m, d: t.d, h: t.h, mi: t.mi } }; };
   return { G64, CAT, GR, LN, SM, RM, PT, TRI, cast, judge, blocks, model, toss, val, clean, when, gz };
 })();
